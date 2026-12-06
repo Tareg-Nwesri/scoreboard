@@ -1,0 +1,65 @@
+import { StrictMode, Suspense, lazy } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import '@fontsource/cairo/600.css';
+import '@fontsource/cairo/700.css';
+import '@fontsource/cairo/800.css';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import { I18nProvider } from './i18n.js';
+
+// Each screen is its own chunk, so the overlay and the referee pad load only what they need.
+const Login = lazy(() => import('./pages/admin/Login.jsx'));
+const AdminLayout = lazy(() => import('./pages/admin/Layout.jsx'));
+const LiveControl = lazy(() => import('./pages/admin/LiveControl.jsx'));
+const Matches = lazy(() => import('./pages/admin/Matches.jsx'));
+const Teams = lazy(() => import('./pages/admin/Teams.jsx'));
+const Criteria = lazy(() => import('./pages/admin/Criteria.jsx'));
+const Referees = lazy(() => import('./pages/admin/Referees.jsx'));
+const History = lazy(() => import('./pages/admin/History.jsx'));
+const Settings = lazy(() => import('./pages/admin/Settings.jsx'));
+const Events = lazy(() => import('./pages/admin/Events.jsx'));
+const Operator = lazy(() => import('./pages/Operator.jsx'));
+const Referee = lazy(() => import('./pages/Referee.jsx'));
+const Public = lazy(() => import('./pages/Public.jsx'));
+const Overlay = lazy(() => import('./pages/Overlay.jsx'));
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/admin/login" element={<Login />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<LiveControl mode="admin" />} />
+            <Route path="matches" element={<Matches />} />
+            <Route path="teams" element={<Teams />} />
+            <Route path="criteria" element={<Criteria />} />
+            <Route path="referees" element={<Referees />} />
+            <Route path="history" element={<History />} />
+            <Route path="history/:matchId" element={<History />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="events" element={<Events />} />
+          </Route>
+          <Route path="/op/:secret?" element={<Operator />} />
+          <Route path="/r/:secret?" element={<Referee />} />
+          <Route path="/live/:slug" element={<Public />} />
+          <Route path="/embed/:slug" element={<Public compact />} />
+          <Route path="/overlay/:slug" element={<Overlay />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <I18nProvider>
+      <App />
+    </I18nProvider>
+  </StrictMode>,
+);
