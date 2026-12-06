@@ -1,0 +1,33 @@
+// The match state machine as a table. Any move not listed is refused with INVALID_TRANSITION.
+import { AppError } from '../http/errors.js';
+
+export const TRANSITIONS = [
+  { from: ['scheduled'], action: 'match:show', to: 'on_screen', who: ['operator', 'admin'] },
+  { from: ['on_screen'], action: 'match:hide', to: 'scheduled', who: ['operator', 'admin'] },
+  { from: ['on_screen', 'paused'], action: 'timer:start', to: 'running', who: ['operator', 'admin'] },
+  { from: ['running'], action: 'timer:pause', to: 'paused', who: ['operator', 'admin'] },
+  { from: ['on_screen', 'paused'], action: 'timer:reset', to: null, who: ['operator', 'admin'] }, // status unchanged
+  { from: ['on_screen', 'paused', 'running'], action: 'timer:adjust', to: null, who: ['operator', 'admin'] }, // status unchanged
+  { from: ['running'], action: 'match:timeUp', to: 'judging', who: ['system'] },
+  { from: ['running', 'paused'], action: 'match:end', to: 'judging', who: ['operator', 'admin'] },
+  { from: ['running', 'paused'], action: 'ko:call', to: 'ko_pending', who: ['referee', 'admin'] },
+  { from: ['ko_pending'], action: 'ko:reject', to: 'paused', who: ['admin'] },
+  { from: ['ko_pending'], action: 'ko:confirm', to: 'finished', who: ['admin'] },
+  { from: ['judging'], action: 'match:finish', to: 'finished', who: ['admin', 'operator'] },
+  { from: ['judging'], action: 'match:pickWinner', to: 'finished', who: ['admin'] },
+  { from: ['scheduled', 'on_screen'], action: 'match:cancel', to: 'cancelled', who: ['admin'] },
+];
+
+export const SCORING_OPEN = ['running', 'paused', 'judging'];
+export const LIVE_STATUSES = ['running', 'paused', 'ko_pending', 'judging'];
+
+export function findTransition(status, action, role) {
+  const row = TRANSITIONS.find((t) => t.action === action && t.from.includes(status));
+  if (!row) throw new AppError('INVALID_TRANSITION');
+  if (!row.who.includes(role)) throw new AppError('FORBIDDEN');
+  return row;
+}
+
+export function canMove(status, action) {
+  return TRANSITIONS.some((t) => t.action === action && t.from.includes(status));
+}
