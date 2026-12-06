@@ -25,7 +25,8 @@ export function createApp() {
     resave: false,
     saveUninitialized: false,
     rolling: false,
-    cookie: { httpOnly: true, secure: isProd, sameSite: 'lax', maxAge: 12 * 3600 * 1000 },
+    // Secure cookies only over https, so the laptop fallback on plain http still works.
+    cookie: { httpOnly: true, secure: isProd && config.PUBLIC_URL.startsWith('https://'), sameSite: 'lax', maxAge: 12 * 3600 * 1000 },
   });
 
   // Security headers. Nginx may add more; these keep the app safe on its own too.
