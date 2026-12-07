@@ -44,6 +44,7 @@
     "counter": "Point counter"
   },
   "win": {
+    "winner": "Winner",
     "points": "on points",
     "ko": "KO",
     "tie_decision": "tie decision",
@@ -87,6 +88,8 @@
     "start": "Start",
     "resume": "Resume",
     "pause": "Pause",
+    "resetTo": "Reset to {time}",
+    "onObs": "Now on OBS: {layout}.",
     "reset": "Reset timer",
     "minus10": "−10 s",
     "plus10": "+10 s",
@@ -137,6 +140,16 @@
     "complete": "Complete"
   },
   "matches": {
+    "add": "Add to schedule",
+    "search": "Search by team",
+    "teams": "Teams",
+    "status": "Status",
+    "openLive": "Open live control",
+    "fAll": "All",
+    "fLive": "Live",
+    "fUpcoming": "Upcoming",
+    "fDone": "Finished",
+    "sameTeam": "A team cannot play itself.",
     "title": "Matches",
     "new": "New match",
     "teamA": "Red team (right)",
@@ -154,6 +167,12 @@
     "needTeams": "Add at least two teams first."
   },
   "teams": {
+    "add": "Add a team",
+    "editing": "Edit team",
+    "search": "Search teams",
+    "preview": "Broadcast preview",
+    "save": "Save team",
+    "nameAr": "Team name",
     "title": "Teams",
     "new": "New team",
     "name": "Team name",
@@ -167,6 +186,18 @@
     "count": "{n} teams"
   },
   "criteria": {
+    "titleLong": "Scoring criteria and method",
+    "who": "Who enters the points?",
+    "descSingle": "Only the head referee changes the score. Other referee links are view only.",
+    "descShared": "All referees add to one live score. Every tap counts once, in order.",
+    "descSeparate": "Each referee fills their own card. After the match the cards are combined by sum or average.",
+    "combineBy": "After the match, combine the cards by:",
+    "list": "Criteria",
+    "add": "Add criterion",
+    "preview": "What the referee sees on the phone",
+    "previewNote": "Numbers run left to right in every language, like a keypad.",
+    "range": "{min} to {max}",
+    "pointsType": "Points type",
     "title": "Criteria",
     "new": "New criterion",
     "name": "Criterion name",
@@ -178,6 +209,15 @@
     "modeTitle": "Points and scoring"
   },
   "referees": {
+    "connected": "{n} of {m} connected",
+    "linkFor": "Link for {name}",
+    "linkHint": "Open it on their phone: it goes straight to their card, no password.",
+    "noLink": "The secret link is shown once when created. If it is lost, press New link and the old one stops.",
+    "linkSide": "Links",
+    "stopped": "Stopped",
+    "activeLink": "Active",
+    "connection": "Connection",
+    "add": "Add a referee or operator",
     "title": "Referees and operator",
     "new": "Add person",
     "name": "Name",
@@ -285,6 +325,7 @@
     "watching": "{n} watching now",
     "referees": "{n} referees",
     "hidden": "Points show after the match",
+    "matchCode": "M{n}",
     "cardsWon": "{n} cards"
   },
   "errors": {

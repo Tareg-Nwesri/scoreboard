@@ -7,7 +7,7 @@ import { sendAction } from '../../lib/actions.js';
 import { useMatch } from '../../hooks/useMatch.js';
 import { useToast } from '../../hooks/useToast.js';
 import { useI18n } from '../../i18n.js';
-import { formatNumber, formatTime } from '../../lib/format.js';
+import { formatClock, formatNumber, formatTime } from '../../lib/format.js';
 import { themeOf } from '../../lib/theme.js';
 import { toBoard } from '../../lib/board.js';
 import Clock from '../../components/Clock.jsx';
@@ -136,7 +136,7 @@ function Live({ event, socket, role, reloadEvent }) {
               </div>
             </div>
             <MiniBoard board={board} th={th} d={d} lang={lang} dim={event.overlayLayout === 'hidden'} />
-            {event.overlayLayout === 'hidden' && <div className="small muted">{t('live.hiddenNote')}</div>}
+            <div className="small muted">{event.overlayLayout === 'hidden' ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
           </section>
         )}
 
@@ -159,7 +159,7 @@ function Live({ event, socket, role, reloadEvent }) {
         )}
 
         {state && (
-          <section className="card row">
+          <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             <Clock timer={state.timer} offset={state._offset} digits={d} style={{ fontSize: 56, lineHeight: 1, marginInlineEnd: 8 }} warnColor="var(--red)" />
             {state.status === 'running' ? (
               <button type="button" onClick={() => act('timer:pause')} style={{ border: 0, background: 'var(--muted)', color: '#fff', minInlineSize: 120 }}>{t('live.pause')}</button>
@@ -168,10 +168,9 @@ function Live({ event, socket, role, reloadEvent }) {
             )}
             <button type="button" className="btn-ghost" disabled={!['on_screen', 'paused', 'running'].includes(state.status)} onClick={() => act('timer:adjust', { deltaMs: -10000 })}>{t('live.minus10')}</button>
             <button type="button" className="btn-ghost" disabled={!['on_screen', 'paused', 'running'].includes(state.status)} onClick={() => act('timer:adjust', { deltaMs: 10000 })}>{t('live.plus10')}</button>
-            <button type="button" className="btn-ghost" disabled={!['on_screen', 'paused'].includes(state.status)} onClick={() => act('timer:reset')}>{t('live.reset')}</button>
+            <button type="button" className="btn-ghost" disabled={!['on_screen', 'paused'].includes(state.status)} onClick={() => act('timer:reset')}>{t('live.resetTo', { time: formatClock(state.timer?.lengthMs ?? 0, d) })}</button>
             <button type="button" className="btn-ghost" disabled={!['running', 'paused'].includes(state.status)} onClick={() => act('match:end')}>{t('live.end')}</button>
-            <span className="grow" />
-            <span className="small muted">{t('live.spaceHint')}</span>
+            <span className="small muted" style={{ marginInlineStart: 'auto' }}>{t('live.spaceHint')}</span>
           </section>
         )}
 
@@ -186,8 +185,8 @@ function Live({ event, socket, role, reloadEvent }) {
           {upcoming.length === 0 && <div className="small muted">{t('app.none')}</div>}
           {upcoming.slice(0, 8).map((m) => (
             <div key={m.id} style={{ display: 'flex', gap: 10, padding: '10px 0', borderBlockStart: '1px solid var(--line)', alignItems: 'center' }}>
-              <span className="h" style={{ color: 'var(--muted)', inlineSize: 30 }}>{formatNumber(m.orderNo, d)}</span>
-              <span className="grow small"><bdi>{teamsById[m.teamAId]?.name}</bdi> {t('app.vs')} <bdi>{teamsById[m.teamBId]?.name}</bdi></span>
+              <span className="h" style={{ color: 'var(--muted)', inlineSize: 34 }}>{t('public.matchCode', { n: formatNumber(m.orderNo, d) })}</span>
+              <span className="grow" style={{ fontSize: 15 }}><bdi>{teamsById[m.teamAId]?.name}</bdi> {t('app.vs')} <bdi>{teamsById[m.teamBId]?.name}</bdi></span>
               <button type="button" className="btn-sm btn-ghost" disabled={!!isLive} onClick={() => show(m)}>{t('matches.show')}</button>
             </div>
           ))}
@@ -242,9 +241,9 @@ function MiniBoard({ board, th, d, lang, dim }) {
   const total = (tm) => formatNumber(tm.total ?? tm.cardsWon, d);
   return (
     <div style={{ display: 'flex', blockSize: 76, opacity: dim ? 0.3 : 1 }}>
-      <div className="h" style={{ flex: 1, background: th.a, color: '#fff', clipPath: rtl ? 'polygon(14px 0,100% 0,100% 100%,0 100%)' : 'polygon(0 0,calc(100% - 14px) 0,100% 100%,0 100%)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingInlineEnd: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamA.name}</bdi></div>
+      <div className="h" style={{ flex: 1, background: th.a, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingInlineEnd: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamA.name}</bdi></div>
       <div className="num" style={{ inlineSize: 200, background: th.c, color: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', textAlign: 'center', fontSize: 42 }}><span>{total(board.teamA)}</span><span>{total(board.teamB)}</span></div>
-      <div className="h" style={{ flex: 1, background: th.b, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)' : 'polygon(0 0,100% 0,100% 100%,14px 100%)', display: 'flex', alignItems: 'center', paddingInlineStart: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamB.name}</bdi></div>
+      <div className="h" style={{ flex: 1, background: th.b, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', paddingInlineStart: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamB.name}</bdi></div>
     </div>
   );
 }

@@ -12,14 +12,13 @@ export function formatNumber(n, digits = 'latin') {
   return nf(digits, whole ? {} : { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
 }
 
-// m:ss (always shown left-to-right).
+// mm:ss (always shown left-to-right).
 export function formatClock(ms, digits = 'latin') {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(total / 60);
   const s = total % 60;
-  const f = nf(digits);
-  const ss = nf(digits, { minimumIntegerDigits: 2 });
-  return `${f.format(m)}:${ss.format(s)}`;
+  const two = nf(digits, { minimumIntegerDigits: 2 });
+  return `${two.format(m)}:${two.format(s)}`;
 }
 
 export function formatTime(ts, locale = 'ar') {

@@ -1,9 +1,9 @@
 // Public page (/live/:slug) and the compact embed (/embed/:slug). Mobile first.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { usePublic } from '../hooks/usePublic.js';
 import { useI18n } from '../i18n.js';
-import Clock from '../components/Clock.jsx';
+import Clock, { remainingNow } from '../components/Clock.jsx';
 import Logo from '../components/Logo.jsx';
 import WinnerCard from '../components/WinnerCard.jsx';
 import { formatNumber } from '../lib/format.js';
@@ -74,7 +74,7 @@ export default function Public({ compact = false }) {
           <h2 className="h" style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 700 }}>{t('public.next')}</h2>
           {live.upcoming.map((m) => (
             <div key={m.matchId} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBlockStart: '1px solid var(--line)' }}>
-              <span className="h" style={{ color: 'var(--muted)', inlineSize: 34 }}>{formatNumber(m.orderNo, d)}</span>
+              <span className="h" style={{ color: 'var(--muted)', inlineSize: 40 }}>{t('public.matchCode', { n: formatNumber(m.orderNo, d) })}</span>
               <span className="grow" style={{ fontWeight: 600 }}><bdi>{m.teamA?.name}</bdi> {t('app.vs')} <bdi>{m.teamB?.name}</bdi></span>
               {m.round && <span className="small muted"><bdi>{m.round}</bdi></span>}
             </div>
@@ -131,6 +131,7 @@ function Scoreboard({ match, ev, th, compact }) {
           <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-2)' }}>{match.koPending ? t('public.koReview') : t(`status.${match.status}`)}</div>
         </div>
       </div>
+      {!compact && <TimerBar timer={match.timer} offset={match._offset} th={th} />}
       <style>{"[dir=ltr] .center-chip{transform:translate(-50%,-50%)!important}"}</style>
       {match.teamA.total == null && match.teamA.cardsWon == null && match.status !== 'finished' && (
         <div className="small muted" style={{ margin: '8px 16px 0' }}>{t('public.hidden')}</div>
@@ -142,5 +143,22 @@ function Scoreboard({ match, ev, th, compact }) {
         <div className="small muted" style={{ margin: '6px 16px 0' }}>{t(`modes.${match.combineMethod}`)} · {t('public.referees', { n: formatNumber(match.refereeCount, d) })}</div>
       )}
     </>
+  );
+}
+
+// Thin bar under the board that drains with the match clock.
+function TimerBar({ timer, offset, th }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (timer?.startedAt == null) return undefined;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [timer]);
+  if (!timer?.lengthMs) return null;
+  const left = Math.min(1, remainingNow(timer, offset) / timer.lengthMs);
+  return (
+    <div style={{ margin: '0 16px', blockSize: 6, background: '#dfe2e7', display: 'flex', justifyContent: 'flex-end' }} aria-hidden="true">
+      <div style={{ inlineSize: `${left * 100}%`, background: th.c, transition: 'inline-size 1s linear' }} />
+    </div>
   );
 }
