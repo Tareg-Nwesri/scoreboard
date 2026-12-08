@@ -8,6 +8,8 @@ import { useSocket } from '../hooks/useSocket.js';
 import ConnectionBadge, { OfflineBanner } from '../components/ConnectionBadge.jsx';
 import LiveControl from './admin/LiveControl.jsx';
 
+
+
 export default function Operator() {
   const { secret } = useParams();
   const { t, lang, setLang } = useI18n();
