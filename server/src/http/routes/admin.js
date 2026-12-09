@@ -10,6 +10,7 @@ import { eventView, loadMatchState } from '../../services/matchState.js';
 import { sendEventState, broadcastMatchById } from '../../realtime/bus.js';
 import { presenceFor } from '../../realtime/presence.js';
 import { leaderboard, resetDay } from '../../services/leaderboard.js';
+import { planImport, applyImport, summarize } from '../../services/teamImport.js';
 import { sendLeaderboardChanged } from '../../realtime/bus.js';
 
 const router = Router();
@@ -164,6 +165,17 @@ router.post('/events/:id/teams', admin, async (req, res) => {
     if (isUnique(e)) throw new AppError('NAME_TAKEN');
     throw e;
   }
+});
+
+// CSV import. dryRun: true returns the plan only (the preview); false applies it.
+router.post('/events/:id/teams/import', admin, async (req, res) => {
+  const id = eventParam(req);
+  await getEvent(id);
+  const b = S.TeamImport.parse(req.body);
+  const opts = { includeInactive: b.includeInactive };
+  const plan = b.dryRun ? await planImport(k(), id, b.rows, opts) : await applyImport(id, b.rows, opts);
+  if (!b.dryRun) await sendEventState(id);
+  res.json({ dryRun: b.dryRun, summary: summarize(plan), rows: plan });
 });
 
 router.put('/events/:id/teams/:teamId', admin, async (req, res) => {

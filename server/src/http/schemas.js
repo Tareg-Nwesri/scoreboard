@@ -98,3 +98,13 @@ export const Join = z.object({
 });
 export const Sync = z.object({ matchId: id, version: z.number().int().min(0).optional() });
 export const LeaderboardReset = z.object({ dayId: z.number().int().positive().optional(), label: z.string().trim().max(60).nullable().optional() });
+export const TeamImport = z.object({
+  dryRun: z.boolean().default(true),
+  includeInactive: z.boolean().default(false),
+  rows: z.array(z.object({
+    line: z.number().int().optional(),
+    name: z.string().max(200).nullable().optional(),
+    slug: z.string().max(200).nullable().optional(),
+    status: z.string().max(40).nullable().optional(),
+  }).passthrough()).min(1).max(500),
+});

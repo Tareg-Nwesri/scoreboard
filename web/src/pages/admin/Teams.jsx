@@ -5,6 +5,8 @@ import { useI18n } from '../../i18n.js';
 import { Field, Page, ErrorLine, Split } from '../../components/Field.jsx';
 import LogoUpload from '../../components/LogoUpload.jsx';
 import Logo from '../../components/Logo.jsx';
+import TeamImport from '../../components/TeamImport.jsx';
+import { useToast } from '../../hooks/useToast.js';
 
 const SWATCHES = ['#d7263d', '#1b6fe0', '#dd6b10', '#1f7a43', '#6f42c1', '#c2367a', '#4b5260', '#111318', '#0f8b8d'];
 const empty = { name: '', shortName: '', color: '#d7263d', logoPath: null, sortOrder: 0 };
@@ -16,6 +18,8 @@ export default function Teams() {
   const [editId, setEditId] = useState(null);
   const [q, setQ] = useState('');
   const [err, setErr] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [toast, showToast] = useToast();
   if (!event) return <p className="muted">{t('app.loading')}</p>;
 
   const save = async (e) => {
@@ -53,7 +57,10 @@ export default function Teams() {
     <>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1 className="h" style={{ margin: 0, fontSize: 30 }}>{t('teams.title')} <span className="muted" style={{ fontSize: 18 }}>({event.teams.length})</span></h1>
-        <input className="in search" type="search" placeholder={t('teams.search')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="row" style={{ gap: 8 }}>
+          <input className="in search" type="search" placeholder={t('teams.search')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <button type="button" className="btn-ghost" onClick={() => setImporting(true)}>{t('import.button')}</button>
+        </div>
       </div>
       {event.teams.length === 0 && <div className="card muted">{t('teams.empty')}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: 12 }}>
@@ -107,5 +114,11 @@ export default function Teams() {
     </form>
   );
 
-  return <Page><Split main={main} side={side} /></Page>;
+  return (
+    <Page>
+      <Split main={main} side={side} />
+      {importing && <TeamImport eventId={event.id} onClose={() => setImporting(false)} onDone={async (m) => { setImporting(false); await reloadEvent(); showToast(m); }} />}
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </Page>
+  );
 }
