@@ -368,10 +368,10 @@
   "import": {
     "button": "Import CSV",
     "title": "Import teams from a CSV file",
-    "help": "Export your teams as a CSV with a name column and a slug column. Rows with the same slug are updated instead of added twice. Add logos later from each team card.",
+    "help": "Choose the CSV exported from the team platform or the entries list. The team name is read from the name or team column. A slug column is used to match teams; without one, teams are matched by name. Only accepted or active teams are imported. Contact details are not sent or saved. Add logos later from each team card.",
     "pick": "Choose a CSV file",
     "xlsx": "This is an Excel file. Save it as CSV (UTF-8) and choose it here.",
-    "noName": "No name column in the first line of the file.",
+    "noName": "No team name column (name or team) in the first line of the file.",
     "empty": "The file has no rows.",
     "includeInactive": "Also import inactive teams",
     "line": "Line",

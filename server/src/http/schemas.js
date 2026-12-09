@@ -106,5 +106,6 @@ export const TeamImport = z.object({
     name: z.string().max(200).nullable().optional(),
     slug: z.string().max(200).nullable().optional(),
     status: z.string().max(40).nullable().optional(),
+    keyFromName: z.boolean().optional(),
   }).passthrough()).min(1).max(500),
 });

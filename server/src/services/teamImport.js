@@ -3,11 +3,16 @@
 import { getKnex } from '../db/knex.js';
 import { AppError } from '../http/errors.js';
 
+// Statuses that mean the team takes part: the team platform says "active", the entries list "مقبول".
+const ACTIVE = new Set(['active', 'accepted', 'approved', 'confirmed', 'مقبول', 'مقبولة', 'نشط', 'نشطة', 'مؤكد']);
+export const isActiveStatus = (s) => !s || ACTIVE.has(s);
+
 const COLORS = ['#d7263d', '#1b6fe0', '#dd6b10', '#1f7a43', '#6f42c1', '#c2367a', '#0f8b8d', '#4b5260', '#8d6e1f', '#111318'];
 
 // "desert-bots" -> "DB", "falcons" -> "FAL", "ثعالب الصحراء" -> "ثص". At most 6 characters.
 export function shortNameFor(name, slug) {
   const words = (slug ? slug.split(/[-_\s]+/) : name.split(/\s+/)).filter(Boolean);
+  if (words.length === 1 && /^[A-Za-z0-9]{2,6}$/.test(name.trim())) return name.trim().toUpperCase(); // "IST" stays "IST"
   let s = words.length >= 2 ? words.slice(0, 3).map((w) => w[0]).join('') : (words[0] ?? name).slice(0, 3);
   s = s.toUpperCase().slice(0, 6);
   return s || name.slice(0, 2);
@@ -24,13 +29,13 @@ export async function planImport(db, eventId, rows, { includeInactive = false } 
   return rows.map((r, i) => {
     const line = r.line ?? i + 2;
     const name = String(r.name ?? '').trim().replace(/\s+/g, ' ');
-    const slug = String(r.slug ?? '').trim().toLowerCase() || null;
+    const slug = String(r.slug ?? '').trim().toLowerCase().slice(0, 80) || null;
     const status = String(r.status ?? '').trim().toLowerCase() || null;
+    const fromName = r.keyFromName === true; // the file had no slug: the key was made from the name
     const out = { line, name, slug, status };
     if (!name) return { ...out, action: 'error', reason: 'NAME_MISSING' };
     if (name.length > 60) return { ...out, action: 'error', reason: 'NAME_TOO_LONG' };
-    if (slug && slug.length > 80) return { ...out, action: 'error', reason: 'SLUG_TOO_LONG' };
-    if (status && status !== 'active' && !includeInactive) return { ...out, action: 'skip', reason: 'INACTIVE' };
+    if (!isActiveStatus(status) && !includeInactive) return { ...out, action: 'skip', reason: 'INACTIVE' };
     if (slug && seenKeys.has(slug)) return { ...out, action: 'error', reason: 'DUPLICATE_IN_FILE' };
     if (seenNames.has(name)) return { ...out, action: 'error', reason: 'DUPLICATE_IN_FILE' };
     if (slug) seenKeys.add(slug);
@@ -38,9 +43,9 @@ export async function planImport(db, eventId, rows, { includeInactive = false } 
     // Match by slug first; else by exact name, unless that team came from a different slug.
     const named = byName.get(name);
     let existing = slug ? byKey.get(slug) : null;
-    if (!existing && named && (!named.import_key || named.import_key === slug)) existing = named;
+    if (!existing && named && (fromName || !named.import_key || named.import_key === slug)) existing = named;
     if (existing) {
-      if (existing.name === name && (!slug || existing.import_key === slug)) return { ...out, action: 'same', teamId: existing.id };
+      if (existing.name === name && (!slug || fromName || existing.import_key === slug)) return { ...out, action: 'same', teamId: existing.id, keep: fromName && !!existing.import_key };
       if (named && named.id !== existing.id) return { ...out, action: 'error', reason: 'NAME_TAKEN' };
       return { ...out, action: existing.name === name ? 'same' : 'update', teamId: existing.id, oldName: existing.name };
     }
@@ -73,7 +78,7 @@ export async function applyImport(eventId, rows, opts = {}) {
         added += 1;
       } else if (p.action === 'update') {
         await trx('teams').where({ id: p.teamId }).update({ name: p.name, import_key: p.slug ?? undefined, updated_at: t });
-      } else if (p.action === 'same' && p.slug) {
+      } else if (p.action === 'same' && p.slug && !p.keep) {
         await trx('teams').where({ id: p.teamId }).whereNull('import_key').update({ import_key: p.slug });
       }
     }

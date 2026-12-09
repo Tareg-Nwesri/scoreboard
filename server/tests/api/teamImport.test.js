@@ -62,6 +62,27 @@ describe('team CSV import', () => {
     expect(r.rows[2].reason).toBe('NAME_TAKEN');
   });
 
+  it('entries-list format: no slug column, Arabic status, matches teams from the other export by name', async () => {
+    const rows = [
+      { line: 2, name: 'كاتانا روبوتكس', slug: 'كاتانا-روبوتكس', status: 'مقبول', keyFromName: true },
+      { line: 3, name: 'IST', slug: 'ist', status: 'مقبول', keyFromName: true },
+      { line: 4, name: 'Desert Bots', slug: 'desert-bots', status: 'مقبول', keyFromName: true }, // imported before with slug desert-bots
+      { line: 5, name: 'صقور طرابلس', slug: 'صقور-طرابلس', status: 'مقبول', keyFromName: true }, // came from slug "falcons"
+      { line: 6, name: 'فريق الانتظار', slug: 'فريق-الانتظار', status: 'قائمة الانتظار', keyFromName: true },
+    ];
+    const r = (await agent.post(url()).send({ rows, dryRun: false }).expect(200)).body;
+    expect(r.rows.map((x) => x.action)).toEqual(['add', 'add', 'same', 'same', 'skip']);
+    const teams = (await agent.get(`/api/events/${ev.id}/teams`)).body;
+    expect(teams.find((t) => t.name === 'IST').shortName).toBe('IST');
+    expect(teams.find((t) => t.name === 'كاتانا روبوتكس').shortName).toBe('كر');
+    // The platform export still matches the falcons team by its original slug.
+    const again = (await agent.post(url()).send({ rows: [{ name: 'صقور طرابلس', slug: 'falcons', status: 'active' }], dryRun: true }).expect(200)).body;
+    expect(again.rows[0].action).toBe('same');
+    // And importing the entries list twice adds nothing.
+    const twice = (await agent.post(url()).send({ rows, dryRun: true }).expect(200)).body;
+    expect(twice.summary).toMatchObject({ add: 0, update: 0, error: 0 });
+  });
+
   it('only the admin may import', async () => {
     const request = (await import('supertest')).default;
     await request(srv.app).post(url()).send({ rows, dryRun: true }).expect(401);

@@ -12,7 +12,27 @@ const TONE = {
   skip: { background: 'var(--line)', color: 'var(--muted)' },
   error: { background: 'var(--red)', color: '#fff' },
 };
-const EXTRA = ['tier', 'department', 'location', 'members'];
+const EXTRA = ['category', 'tier', 'department', 'city', 'location', 'robots', 'members_count'];
+// Column names that mean "team name" / "id" in the exports we know (team platform, entries list).
+const NAME_COLS = ['name', 'team', 'team_name', 'الفريق', 'اسم الفريق', 'الاسم'];
+const SLUG_COLS = ['slug', 'team_slug', 'id', 'code'];
+const STATUS_COLS = ['status', 'الحالة'];
+const first = (row, cols) => { for (const c of cols) if (row[c] != null && row[c] !== '') return row[c]; return ''; };
+
+// No slug in the file: make a stable one from the name. Latin -> "mks-tiger"; Arabic letters are kept
+// ("كاتانا-روبوتكس"), so the same team in the next export matches again.
+export function slugFrom(name) {
+  return name.normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0640]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+}
+
+// Brings any known export to { line, name, slug, status, ...the rest for the preview }.
+function normalize(rows, header) {
+  const hasSlug = SLUG_COLS.some((c) => header.includes(c));
+  return rows.map((r) => {
+    const name = first(r, NAME_COLS);
+    return { ...r, name, slug: hasSlug ? first(r, SLUG_COLS) : (name ? slugFrom(name) : ''), status: first(r, STATUS_COLS), keyFromName: !hasSlug };
+  });
+}
 
 export default function TeamImport({ eventId, onClose, onDone }) {
   const { t } = useI18n();
@@ -42,9 +62,10 @@ export default function TeamImport({ eventId, onClose, onDone }) {
     setMsg(null);
     setPlan(null);
     if (/\.xlsx?$/i.test(f.name)) return setMsg(t('import.xlsx'));
-    const { header, rows } = parseCsv(await f.text());
-    if (!header.includes('name')) return setMsg(t('import.noName'));
-    if (!rows.length) return setMsg(t('import.empty'));
+    const parsed = parseCsv(await f.text());
+    if (!NAME_COLS.some((c) => parsed.header.includes(c))) return setMsg(t('import.noName'));
+    if (!parsed.rows.length) return setMsg(t('import.empty'));
+    const rows = normalize(parsed.rows, parsed.header);
     setFile({ name: f.name, rows });
     preview(rows);
   };
@@ -127,4 +148,4 @@ export default function TeamImport({ eventId, onClose, onDone }) {
 }
 
 // Only the columns the server uses travel; the rest stays in the browser for the preview.
-const slim = (rows) => rows.map(({ line, name, slug, status }) => ({ line, name, slug, status }));
+const slim = (rows) => rows.map(({ line, name, slug, status, keyFromName }) => ({ line, name, slug, status, keyFromName }));
