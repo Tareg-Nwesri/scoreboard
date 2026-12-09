@@ -97,3 +97,4 @@ export const Join = z.object({
   viewerId: z.string().max(64).optional(),
 });
 export const Sync = z.object({ matchId: id, version: z.number().int().min(0).optional() });
+export const LeaderboardReset = z.object({ dayId: z.number().int().positive().optional(), label: z.string().trim().max(60).nullable().optional() });

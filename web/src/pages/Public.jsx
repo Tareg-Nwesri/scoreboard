@@ -1,6 +1,6 @@
 // Public page (/live/:slug) and the compact embed (/embed/:slug). Mobile first.
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { usePublic } from '../hooks/usePublic.js';
 import { useI18n } from '../i18n.js';
 import Clock, { remainingNow } from '../components/Clock.jsx';
@@ -104,6 +104,7 @@ export default function Public({ compact = false }) {
 
       <footer style={{ marginBlockStart: 'auto', padding: '20px 16px', textAlign: 'center', fontSize: 13, color: 'var(--muted)' }}>
         {viewers && ev.showViewerCount && <div style={{ marginBlockEnd: 4 }}>{t('public.watching', { n: formatNumber(viewers.viewers, d) })}</div>}
+        {!compact && <div style={{ marginBlockEnd: 6 }}><Link to={`/board/${ev.slug}`} style={{ fontWeight: 700 }}>{t('board.seeBoard')}</Link></div>}
         {!compact && t('public.auto')}
       </footer>
     </div>

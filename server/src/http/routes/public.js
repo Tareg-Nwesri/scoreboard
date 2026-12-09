@@ -3,6 +3,7 @@ import { getKnex } from '../../db/knex.js';
 import { AppError } from '../errors.js';
 import { eventView, loadMatchState, toPublicState, teamView } from '../../services/matchState.js';
 import { matchTotals, cardsOf } from '../../services/totals.js';
+import { leaderboard } from '../../services/leaderboard.js';
 
 const router = Router();
 const started = Date.now();
@@ -42,6 +43,21 @@ export async function livePayload(slug) {
 router.get('/live/:slug', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json(await livePayload(req.params.slug));
+});
+
+// Daily leaderboard for public pages and OBS. ?day=<id> shows a saved day.
+router.get('/leaderboard/:slug', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const knex = getKnex();
+  const e = await knex('events').where({ slug: req.params.slug }).first();
+  if (!e) throw new AppError('NOT_FOUND');
+  const dayId = req.query.day ? Number(req.query.day) : null;
+  if (dayId != null && !Number.isInteger(dayId)) throw new AppError('NOT_FOUND');
+  const ev = eventView(e);
+  res.json({
+    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme },
+    ...(await leaderboard(knex, e.id, dayId)),
+  });
 });
 
 router.get('/health', async (_req, res) => {

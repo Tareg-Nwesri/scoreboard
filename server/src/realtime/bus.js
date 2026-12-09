@@ -39,6 +39,7 @@ export async function broadcastMatch(state, { screenChanged = false } = {}) {
   if (screenChanged) {
     io.to(`event:${state.eventId}:staff`).to(`event:${state.eventId}:public`).emit('screen:changed', { matchId: e.on_screen_match_id });
   }
+  if (state.status === 'finished') await sendLeaderboardChanged(state.eventId);
   if (e.on_screen_match_id === state.id || screenChanged) {
     io.to(`event:${state.eventId}:public`).emit('match:state', toPublicState(state));
   }
@@ -46,4 +47,10 @@ export async function broadcastMatch(state, { screenChanged = false } = {}) {
 
 export async function broadcastMatchById(matchId, opts) {
   return broadcastMatch(await loadMatchState(getKnex(), matchId), opts);
+}
+
+// Leaderboard screens refetch when a match finishes or the day is reset.
+export async function sendLeaderboardChanged(eventId) {
+  if (!io) return;
+  io.to(`event:${eventId}:staff`).to(`event:${eventId}:public`).emit('leaderboard:changed', { eventId });
 }

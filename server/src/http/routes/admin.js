@@ -9,6 +9,8 @@ import { config } from '../../config.js';
 import { eventView, loadMatchState } from '../../services/matchState.js';
 import { sendEventState, broadcastMatchById } from '../../realtime/bus.js';
 import { presenceFor } from '../../realtime/presence.js';
+import { leaderboard, resetDay } from '../../services/leaderboard.js';
+import { sendLeaderboardChanged } from '../../realtime/bus.js';
 
 const router = Router();
 const admin = requireRole('admin');
@@ -114,6 +116,32 @@ router.put('/events/:id/overlay', staffOrAdmin, async (req, res) => {
 router.post('/events/:id/archive', admin, async (req, res) => {
   const id = eventParam(req);
   await k()('events').where({ id }).update({ archived_at: now(), updated_at: now() });
+  res.status(204).end();
+});
+
+// ---- daily leaderboard
+router.get('/events/:id/leaderboard', staffOrAdmin, async (req, res) => {
+  const id = eventParam(req);
+  await getEvent(id);
+  res.json(await leaderboard(k(), id, req.query.day ? Number(req.query.day) : null));
+});
+
+// Closes today's leaderboard (saved as it is) and starts a new day from zero.
+router.post('/events/:id/leaderboard/reset', admin, async (req, res) => {
+  const id = eventParam(req);
+  const b = S.LeaderboardReset.parse(req.body ?? {});
+  const out = await resetDay(id, b.dayId ?? null, b.label ?? null);
+  await sendLeaderboardChanged(id);
+  res.json({ ...out, ...(await leaderboard(k(), id)) });
+});
+
+// Rename a saved day (e.g. "Day 1 - qualifiers").
+router.put('/events/:id/leaderboard/days/:dayId', admin, async (req, res) => {
+  const id = eventParam(req);
+  const b = S.LeaderboardReset.pick({ label: true }).parse(req.body ?? {});
+  const n = await k()('leaderboard_days').where({ id: Number(req.params.dayId), event_id: id }).update({ label: b.label ?? null, updated_at: now() });
+  if (!n) throw new AppError('NOT_FOUND');
+  await sendLeaderboardChanged(id);
   res.status(204).end();
 });
 

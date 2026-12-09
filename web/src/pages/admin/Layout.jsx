@@ -73,7 +73,7 @@ export default function Layout() {
   if (!ready) return null;
   const links = [
     ['/admin', 'nav.live', true], ['/admin/matches', 'nav.matches'], ['/admin/teams', 'nav.teams'], ['/admin/criteria', 'nav.criteria'],
-    ['/admin/referees', 'nav.referees'], ['/admin/history', 'nav.history'], ['/admin/settings', 'nav.settings'], ['/admin/events', 'nav.events'],
+    ['/admin/referees', 'nav.referees'], ['/admin/board', 'nav.board'], ['/admin/history', 'nav.history'], ['/admin/settings', 'nav.settings'], ['/admin/events', 'nav.events'],
   ];
   return (
     <div style={{ minBlockSize: '100vh', background: 'var(--bg)' }}>
