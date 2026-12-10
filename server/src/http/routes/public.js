@@ -32,7 +32,7 @@ export async function livePayload(slug) {
   }
   const ev = eventView(e);
   return {
-    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme, overlayLayout: ev.overlayLayout, showViewerCount: ev.showViewerCount },
+    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme, overlayLayout: ev.overlayLayout, fullView: ev.fullView, showViewerCount: ev.showViewerCount },
     onScreen,
     upcoming,
     results,

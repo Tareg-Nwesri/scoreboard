@@ -98,6 +98,26 @@ function Live({ event, socket, role, reloadEvent }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [state, act]);
 
+  const setFullView = useCallback(async (fullView) => {
+    try {
+      await put(`/events/${event.id}/full-view`, { fullView });
+      reloadEvent?.();
+    } catch (e) {
+      showToast(t(`errors.${e.code}`));
+    }
+  }, [event.id, reloadEvent, showToast, t]);
+
+  // L shows / hides the leaderboard on the full-screen overlay (not while typing).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.code !== 'KeyL' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      e.preventDefault();
+      setFullView((event.fullView ?? 'auto') === 'leaderboard' ? 'auto' : 'leaderboard');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [event.fullView, setFullView]);
+
   const setLayout = async (overlayLayout) => {
     try {
       await put(`/events/${event.id}/overlay`, { overlayLayout });
@@ -135,6 +155,16 @@ function Live({ event, socket, role, reloadEvent }) {
                 ))}
               </div>
             </div>
+            <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <span className="small" style={{ fontWeight: 600 }}>{t('live.fullView.title')}</span>
+              <div role="group" aria-label={t('live.fullView.title')} style={{ display: 'flex', border: '1px solid var(--ink)' }}>
+                {['auto', 'match', 'leaderboard'].map((v) => {
+                  const on = (event.fullView ?? 'auto') === v;
+                  return <button key={v} type="button" aria-pressed={on} onClick={() => setFullView(v)} style={{ border: 0, background: on ? 'var(--ink)' : '#fff', color: on ? '#fff' : 'var(--ink)' }}>{t(`live.fullView.${v}`)}</button>;
+                })}
+              </div>
+            </div>
+            <div className="small muted">{t('live.fullView.hint')}</div>
             <MiniBoard board={board} th={th} d={d} lang={lang} dim={event.overlayLayout === 'hidden'} />
             <div className="small muted">{event.overlayLayout === 'hidden' ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
           </section>

@@ -123,6 +123,7 @@ export function eventView(e) {
     timerDefaultMs: e.timer_default_ms,
     theme: json(e.theme),
     overlayLayout: e.overlay_layout,
+    fullView: e.full_view ?? 'auto',
     onScreenMatchId: e.on_screen_match_id,
     archivedAt: e.archived_at,
   };

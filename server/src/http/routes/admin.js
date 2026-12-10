@@ -48,7 +48,7 @@ function eventColumns(b) {
     name: 'name', slug: 'slug', language: 'language', digits: 'digits', pointsMode: 'points_mode',
     scorerMode: 'scorer_mode', combineMethod: 'combine_method', showLiveScores: 'show_live_scores',
     showViewerCount: 'show_viewer_count', timerDefaultMs: 'timer_default_ms', logoPath: 'logo_path',
-    overlayLayout: 'overlay_layout',
+    overlayLayout: 'overlay_layout', fullView: 'full_view',
   };
   const row = {};
   for (const [from, to] of Object.entries(map)) if (b[from] !== undefined) row[to] = b[from];
@@ -110,6 +110,15 @@ router.put('/events/:id/overlay', staffOrAdmin, async (req, res) => {
   const id = eventParam(req);
   const { overlayLayout } = S.EventUpdate.pick({ overlayLayout: true }).parse(req.body);
   await k()('events').where({ id }).update({ overlay_layout: overlayLayout, updated_at: now() });
+  await sendEventState(id);
+  res.status(204).end();
+});
+
+// What the full-screen overlay shows: auto (end-of-match sequence) / match / leaderboard.
+router.put('/events/:id/full-view', staffOrAdmin, async (req, res) => {
+  const id = eventParam(req);
+  const { fullView } = S.EventUpdate.pick({ fullView: true }).required().parse(req.body);
+  await k()('events').where({ id }).update({ full_view: fullView, updated_at: now() });
   await sendEventState(id);
   res.status(204).end();
 });

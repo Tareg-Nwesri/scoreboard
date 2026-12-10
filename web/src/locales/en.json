@@ -138,7 +138,14 @@
     "criterion": "Criterion",
     "tieAdmin": "The admin picks the winner in a tie.",
     "missing": "{n} missing",
-    "complete": "Complete"
+    "complete": "Complete",
+    "fullView": {
+      "title": "Full screen shows",
+      "auto": "Auto",
+      "match": "Match",
+      "leaderboard": "Leaderboard",
+      "hint": "Auto: referee check until the result is confirmed, then final points (5 s), the winner (5 s) and the leaderboard. Key L: leaderboard on / off."
+    }
   },
   "matches": {
     "add": "Add to schedule",
@@ -327,7 +334,9 @@
     "referees": "{n} referees",
     "hidden": "Points show after the match",
     "matchCode": "M{n}",
-    "cardsWon": "{n} cards"
+    "cardsWon": "{n} cards",
+    "refereeCheck": "Referee check",
+    "finalResult": "Final result"
   },
   "board": {
     "koShort": "KO",

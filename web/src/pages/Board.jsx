@@ -92,20 +92,30 @@ function ObsBoard({ data, top }) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   if (!data) return null;
-  const th = themeOf(data.event);
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ transform: `scale(${scale})`, inlineSize: 860, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <div style={{ background: th.c, color: '#fff', padding: '8px 30px 10px', clipPath: 'polygon(12px 0,calc(100% - 12px) 0,100% 100%,0 100%)', textAlign: 'center' }}>
-          <h1 className="h" style={{ margin: 0, fontSize: 24, lineHeight: 1.3 }}><bdi>{data.event.name}</bdi></h1>
-        </div>
-        <div style={{ alignSelf: 'stretch', background: th.a, color: '#fff', padding: '10px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="h" style={{ fontSize: 26 }}>{dayTitle(data.day, t, lang)}</span>
-          <span style={{ fontWeight: 700, fontSize: 15, opacity: 0.9 }}>{t('board.title')}</span>
-        </div>
-        <div style={{ alignSelf: 'stretch', marginBlockStart: 6 }}>
-          <LeaderboardTable rows={data.rows} digits={data.event.digits} size="obs" max={top} />
-        </div>
+      <div style={{ transform: `scale(${scale})` }}>
+        <LeaderboardPanel data={data} top={top} t={t} lang={lang} />
+      </div>
+    </div>
+  );
+}
+
+// The leaderboard as drawn on OBS (860 wide at mockup size). Also used by the match overlay's
+// full-screen view, where `stagger` makes the rows slide in one after another.
+export function LeaderboardPanel({ data, top = 8, t, lang, stagger = false }) {
+  const th = themeOf(data.event);
+  return (
+    <div style={{ inlineSize: 860, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div className="ov-title" style={{ background: th.c, color: '#fff', padding: '8px 30px 10px', clipPath: 'polygon(12px 0,calc(100% - 12px) 0,100% 100%,0 100%)', textAlign: 'center' }}>
+        <h1 className="h" style={{ margin: 0, fontSize: 24, lineHeight: 1.3 }}><bdi>{data.event.name}</bdi></h1>
+      </div>
+      <div className="ov-lb-head" style={{ alignSelf: 'stretch', background: th.a, color: '#fff', padding: '10px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span className="h" style={{ fontSize: 26 }}>{dayTitle(data.day, t, lang)}</span>
+        <span style={{ fontWeight: 700, fontSize: 15, opacity: 0.9 }}>{t('board.title')}</span>
+      </div>
+      <div style={{ alignSelf: 'stretch', marginBlockStart: 6 }}>
+        <LeaderboardTable rows={data.rows} digits={data.event.digits} size="obs" max={top} stagger={stagger} />
       </div>
     </div>
   );

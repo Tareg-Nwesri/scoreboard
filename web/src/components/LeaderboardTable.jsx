@@ -4,7 +4,7 @@ import Logo from './Logo.jsx';
 import { formatNumber } from '../lib/format.js';
 import { useI18n } from '../i18n.js';
 
-export default function LeaderboardTable({ rows, digits, size = 'page', max = null }) {
+export default function LeaderboardTable({ rows, digits, size = 'page', max = null, stagger = false }) {
   const { t } = useI18n();
   const big = size === 'obs';
   const small = size === 'compact';
@@ -19,10 +19,10 @@ export default function LeaderboardTable({ rows, digits, size = 'page', max = nu
   );
   return (
     <div role="table" aria-label={t('board.title')} style={{ display: 'flex', flexDirection: 'column', gap: big ? 6 : 4 }}>
-      {list.map((r) => {
+      {list.map((r, i) => {
         const leader = r.rank === 1 && r.points > 0;
         return (
-          <div role="row" key={r.teamId} style={{ display: 'flex', alignItems: 'stretch', blockSize: h, background: '#fff', boxShadow: big ? '0 2px 0 rgba(0,0,0,.08)' : undefined }}>
+          <div role="row" key={r.teamId} className={stagger ? 'ov-lb-row' : undefined} style={{ '--i': i, display: 'flex', alignItems: 'stretch', blockSize: h, background: '#fff', boxShadow: big ? '0 2px 0 rgba(0,0,0,.08)' : undefined }}>
             <div role="cell" className="num" style={{ inlineSize: h, flex: 'none', background: 'var(--ink)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: big ? 32 : small ? 22 : 26 }}>{n(r.rank)}</div>
             <div style={{ inlineSize: big ? 8 : 6, flex: 'none', background: r.color }} />
             <div role="cell" style={{ flex: 1, minInlineSize: 0, display: 'flex', alignItems: 'center', gap: big ? 14 : 10, paddingInline: big ? 16 : 10 }}>

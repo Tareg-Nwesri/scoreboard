@@ -75,6 +75,10 @@ export default function FaceOffBoard({ match, event, onZero }) {
           <span style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.5, textAlign: 'end' }}>
             {match.koPending ? (
               <span style={{ color: 'var(--red)' }}>{t('public.koReview')}</span>
+            ) : match.status === 'judging' ? (
+              <span style={{ color: 'var(--red)' }}>{t('public.refereeCheck')}</span>
+            ) : match.status === 'finished' ? (
+              <span>{t('public.finalResult')}</span>
             ) : (
               <>
                 {match.round && <><bdi>{match.round}</bdi><br /></>}

@@ -72,6 +72,6 @@ export function usePublic(slug, client) {
 }
 
 function pickEvent(e) {
-  const { name, logoUrl, language, digits, theme, overlayLayout, showViewerCount } = e;
-  return { name, logoUrl, language, digits, theme, overlayLayout, showViewerCount };
+  const { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount } = e;
+  return { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount };
 }

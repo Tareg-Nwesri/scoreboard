@@ -3,7 +3,7 @@ import { createSocket } from '../lib/socket.js';
 
 // Leaderboard for public pages and OBS: REST load, then refetch when the server says it changed
 // (a match finished or the day was reset). A slow poll covers missed notices.
-export function useLeaderboard(slug, dayId = null) {
+export function useLeaderboard(slug, dayId = null, { enabled = true } = {}) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const load = useCallback(async () => {
@@ -16,6 +16,7 @@ export function useLeaderboard(slug, dayId = null) {
   }, [slug, dayId]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let alive = true;
     let socket = null;
     const refresh = () => alive && load().catch(() => {});
@@ -33,7 +34,7 @@ export function useLeaderboard(slug, dayId = null) {
       clearInterval(poll);
       socket?.close();
     };
-  }, [load]);
+  }, [load, enabled]);
 
   return { data, error, reload: load };
 }

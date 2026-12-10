@@ -36,7 +36,7 @@ export default function Scorebug({ match, event, onZero }) {
       <div className="ov-bug-top" style={{ background: '#fff', color: 'var(--ink)', padding: '8px 22px 6px', borderStartStartRadius: 10, borderStartEndRadius: 10, display: 'flex', gap: 14, alignItems: 'center' }}>
         <Clock timer={match.timer} offset={match._offset} digits={d} style={{ fontSize: 28, lineHeight: 1 }} warnColor="var(--red)" onZero={onZero} pulse />
         <span style={{ fontWeight: 700, fontSize: 13 }}>
-          {match.koPending ? <span style={{ color: 'var(--red)' }}>{t('public.koReview')}</span> : <>{match.round && <><bdi>{match.round}</bdi> · </>}{matchNo}</>}
+          {match.koPending ? <span style={{ color: 'var(--red)' }}>{t('public.koReview')}</span> : match.status === 'judging' ? <span style={{ color: 'var(--red)' }}>{t('public.refereeCheck')}</span> : <>{match.round && <><bdi>{match.round}</bdi> · </>}{matchNo}</>}
         </span>
       </div>
       <div style={{ display: 'flex', blockSize: 60 }}>
