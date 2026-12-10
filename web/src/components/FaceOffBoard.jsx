@@ -3,6 +3,7 @@
 // Team A is the first column, so in RTL it sits on the right with no extra code.
 import Clock from './Clock.jsx';
 import Logo from './Logo.jsx';
+import ScoreValue from './ScoreValue.jsx';
 import { formatNumber } from '../lib/format.js';
 import { themeOf } from '../lib/theme.js';
 import { useI18n } from '../i18n.js';
@@ -32,7 +33,7 @@ export default function FaceOffBoard({ match, event, onZero }) {
     const a = side === 'a';
     const color = a ? th.a : th.b;
     return (
-      <div style={{ blockSize: PANEL_H, background: color, clipPath: a === rtl ? RIGHT_OUTER : LEFT_OUTER, color: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18, paddingInline: a ? '68px 28px' : '28px 68px', alignItems: a ? 'flex-start' : 'flex-end', minInlineSize: 0 }}>
+      <div className={`ov-team ov-team-${side}`} style={{ blockSize: PANEL_H, background: color, clipPath: a === rtl ? RIGHT_OUTER : LEFT_OUTER, color: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18, paddingInline: a ? '68px 28px' : '28px 68px', alignItems: a ? 'flex-start' : 'flex-end', minInlineSize: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexDirection: a ? 'row' : 'row-reverse', maxInlineSize: '100%' }}>
           <Logo url={tm.logoUrl} text={tm.shortName} size={76} color={color} />
           <div className="h" style={{ fontSize: 40, lineHeight: 1.18, textAlign: a ? 'start' : 'end', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minInlineSize: 0 }}>
@@ -54,20 +55,20 @@ export default function FaceOffBoard({ match, event, onZero }) {
 
   const score = (tm, color) => (
     <div className="num" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 120, lineHeight: 1, borderBlockEnd: `6px solid ${color}` }}>
-      {totalText(tm, d)}
+      <ScoreValue value={tm.total ?? tm.cardsWon} text={totalText(tm, d)} color={color} digits={d} delta />
     </div>
   );
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px 1fr', alignItems: 'start', inlineSize: BOARD_WIDTH }}>
       {team(match.teamA, 'a')}
-      <div style={{ display: 'grid', gridTemplateRows: '231px auto' }}>
+      <div className="ov-centre" style={{ display: 'grid', gridTemplateRows: '231px auto' }}>
         <div style={{ background: th.c, color: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
           {score(match.teamA, th.a)}
           {score(match.teamB, th.b)}
         </div>
         <div style={{ background: '#fff', color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', minBlockSize: 87 }}>
-          <Clock timer={match.timer} offset={match._offset} digits={d} style={{ fontSize: 40, lineHeight: 1 }} warnColor="var(--red)" onZero={onZero} />
+          <Clock timer={match.timer} offset={match._offset} digits={d} style={{ fontSize: 40, lineHeight: 1 }} warnColor="var(--red)" onZero={onZero} pulse />
           <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
             {event?.logoUrl && <Logo url={event.logoUrl} size={44} />}
           </div>

@@ -8,7 +8,7 @@ export function remainingNow(timer, offset = 0) {
   return Math.max(0, timer.remainingMs - (Date.now() + offset - timer.startedAt));
 }
 
-export default function Clock({ timer, offset = 0, digits = 'latin', className = '', style, warnColor = '#ff4d5e', onZero }) {
+export default function Clock({ timer, offset = 0, digits = 'latin', className = '', style, warnColor = '#ff4d5e', onZero, pulse = false }) {
   const [ms, setMs] = useState(() => remainingNow(timer, offset));
   const zeroFired = useRef(false);
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function Clock({ timer, offset = 0, digits = 'latin', className =
   }, [timer, offset, onZero]);
   const warn = ms <= 10_000 && timer?.startedAt != null;
   return (
-    <span dir="ltr" className={`num ${className}`} style={{ ...style, color: warn ? warnColor : style?.color }} role="timer">
+    <span dir="ltr" className={`num ${className}${warn && pulse ? ' ov-pulse' : ''}`} style={{ ...style, color: warn ? warnColor : style?.color }} role="timer">
       {formatClock(ms, digits)}
     </span>
   );
