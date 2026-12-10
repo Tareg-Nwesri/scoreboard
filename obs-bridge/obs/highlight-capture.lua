@@ -45,7 +45,19 @@ end
 function script_defaults(s) obs.obs_data_set_default_int(s, "delay_ms", 1500) end
 function script_update(s) delay_ms = obs.obs_data_get_int(s, "delay_ms") end
 
+-- The old fight-replay.lua hid the slow-motion badge by disabling its source; the bridge now
+-- shows/hides the badge's scene item instead, so make sure the source itself is enabled again.
+local function enable_badge()
+  obs.remove_current_callback()
+  local src = obs.obs_get_source_by_name("Replay Slow Badge")
+  if src ~= nil then
+    obs.obs_source_set_enabled(src, true)
+    obs.obs_source_release(src)
+  end
+end
+
 function script_load(s)
+  obs.timer_add(enable_badge, 2000)
   hotkey_id = obs.obs_hotkey_register_frontend("highlight.capture", "Highlight: capture", on_hotkey)
   local a = obs.obs_data_get_array(s, "highlight.hotkey")
   obs.obs_hotkey_load(hotkey_id, a)

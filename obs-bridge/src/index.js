@@ -61,6 +61,7 @@ async function connectObs() {
       st.obs = true;
       log('OBS connected');
       await ensureBuffer();
+      await hideBadge();
       st.auto = await autoOn();
       refresh();
       return;
@@ -105,6 +106,16 @@ obs.on('SceneItemEnableStateChanged', ({ sceneName, sceneItemEnabled }) => {
   log(`AUTO DIRECTOR ${sceneItemEnabled ? 'ON' : 'OFF'}`);
   refresh();
 });
+
+// The slow-motion badge is only shown by the reel; start hidden.
+async function hideBadge() {
+  try {
+    const { sceneItemId } = await obs.call('GetSceneItemId', { sceneName: R.slowBadge.scene, sourceName: R.slowBadge.item });
+    await obs.call('SetSceneItemEnabled', { sceneName: R.slowBadge.scene, sceneItemId, sceneItemEnabled: false });
+  } catch {
+    /* badge is optional */
+  }
+}
 
 async function ensureBuffer() {
   try {
