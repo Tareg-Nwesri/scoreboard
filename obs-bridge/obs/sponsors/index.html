@@ -5,14 +5,15 @@
 <title>DRB 2026 sponsors carousel</title>
 <!--
   Break-screen carousel for OBS: a Browser Source (Local file = this file, 1920 x 1080).
-  Transparent background, row centred on screen. Each sponsor is a round badge with its title
+  Transparent background. Headline "سنعود بعد قليل" at the top, sponsor row below the centre. Each sponsor is a round badge with its title
   under it. One stops in the centre (bigger, glowing), then the row slides one place and the next
   takes the centre. Loops forever.
   URL options (add after the file name in OBS, e.g. index.html?hold=3&dir=ltr):
     hold    seconds each card stays in the centre (default 2)
     move    seconds the slide to the next card takes (default 0.8)
     dir     rtl = cards move to the right (default, Arabic reading), ltr = move to the left
-    bottom  pin the row this many px above the bottom edge (default: centred on screen)
+    bottom  pin the row this many px above the bottom edge (default: just below the centre)
+    msg     headline text (default سنعود بعد قليل); msg= with nothing hides it
     mode    step (default) or scroll = the old continuous scroll; speed = px/s for scroll (70)
   To change the cards, edit ITEMS below (title + logo file in this folder).
 -->
@@ -27,6 +28,23 @@
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
             mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
+  .band { inset-block-start: 60%; }
+  .headline {
+    position: absolute; inset-inline: 0; inset-block-start: 120px; text-align: center; direction: rtl;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    animation: hl-in 1s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .headline h1 {
+    margin: 0; font: 800 104px/1.15 'Cairo', 'Segoe UI', Tahoma, sans-serif; color: #fff; letter-spacing: 0;
+    text-shadow: 0 6px 26px rgba(0, 0, 0, .55), 0 0 40px rgba(247, 147, 30, .25);
+    animation: hl-glow 3.2s ease-in-out infinite;
+  }
+  .headline .bar { block-size: 6px; inline-size: 260px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); position: relative; overflow: hidden; }
+  .headline .bar::after { content: ''; position: absolute; inset-block: 0; inline-size: 40%; background: linear-gradient(90deg, transparent, #fff, transparent); animation: hl-sweep 2.4s ease-in-out infinite; }
+  .headline.hidden { display: none; }
+  @keyframes hl-in { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+  @keyframes hl-glow { 50% { text-shadow: 0 6px 26px rgba(0, 0, 0, .55), 0 0 60px rgba(247, 147, 30, .55); } }
+  @keyframes hl-sweep { from { inset-inline-start: -40%; } to { inset-inline-start: 100%; } }
   .band.at-bottom { inset-block-start: auto; inset-block-end: var(--bottom); translate: none; }
   .track { position: absolute; inset-inline-start: 0; display: flex; align-items: center; gap: var(--gap); direction: ltr; will-change: transform; }
   .track.anim { transition: transform var(--move) cubic-bezier(.65, 0, .35, 1); }
@@ -57,6 +75,7 @@
 </style>
 </head>
 <body>
+<div class="headline" id="headline"><h1 id="msg">سنعود بعد قليل</h1><div class="bar"></div></div>
 <div class="band"><div class="track" id="track"></div></div>
 <script>
   // Edit here: title above the logo, logo file in this folder. Order = order on screen.
@@ -80,6 +99,10 @@
   }
   root.setProperty('--move', `${move}ms`);
   document.body.classList.add(`mode-${mode}`);
+  if (q.has('msg')) { // ?msg=نص آخر changes the headline, ?msg= (empty) hides it
+    const m = q.get('msg').trim();
+    if (m) document.getElementById('msg').textContent = m; else document.getElementById('headline').classList.add('hidden');
+  }
 
   const track = document.getElementById('track');
   // Moving right, the eye reads right-to-left: lay the set out reversed so it reads in ITEMS order.
