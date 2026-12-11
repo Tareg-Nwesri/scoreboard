@@ -5,38 +5,46 @@
 <title>DRB 2026 sponsors carousel</title>
 <!--
   Break-screen carousel for OBS: a Browser Source (Local file = this file, 1920 x 1080).
-  Transparent background; the cards scroll endlessly, side by side.
-  URL options (add after the file name in OBS, e.g. index.html?speed=90&dir=ltr):
-    speed   pixels per second (default 70)
+  Transparent background. One card stops in the centre (bigger, brighter), then the row slides
+  one place and the next card takes the centre. Loops forever.
+  URL options (add after the file name in OBS, e.g. index.html?hold=3&dir=ltr):
+    hold    seconds each card stays in the centre (default 2)
+    move    seconds the slide to the next card takes (default 0.8)
     dir     rtl = cards move to the right (default, Arabic reading), ltr = move to the left
     bottom  distance from the bottom edge in px (default 90)
+    mode    step (default) or scroll = the old continuous scroll; speed = px/s for scroll (70)
   To change the cards, edit ITEMS below (title + logo file in this folder).
 -->
 <style>
   @font-face { font-family: 'Cairo'; font-weight: 800; src: url('fonts/cairo-arabic-800.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
   @font-face { font-family: 'Cairo'; font-weight: 800; src: url('fonts/cairo-latin-800.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
-  :root { --accent: #f7931e; --card-h: 250px; --gap: 40px; }
+  :root { --accent: #f7931e; --card-h: 250px; --gap: 70px; --move: .8s; }
   html, body { margin: 0; background: transparent; overflow: hidden; inline-size: 1920px; block-size: 1080px; }
   .band {
-    position: absolute; inset-inline: 0; inset-block-end: var(--bottom, 90px); block-size: var(--card-h);
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-            mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    position: absolute; inset-inline: 0; inset-block-end: var(--bottom, 90px); block-size: 320px;
+    overflow: hidden; display: flex; align-items: center;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
-  .track { position: absolute; inset-block: 0; inset-inline-start: 0; display: flex; gap: var(--gap); direction: ltr; will-change: transform; }
+  .track { position: absolute; inset-inline-start: 0; display: flex; align-items: center; gap: var(--gap); direction: ltr; will-change: transform; }
+  .track.anim { transition: transform var(--move) cubic-bezier(.65, 0, .35, 1); }
   .card {
-    flex: none; block-size: var(--card-h); min-inline-size: 460px; box-sizing: border-box;
+    flex: none; block-size: var(--card-h); inline-size: 520px; box-sizing: border-box;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
     padding: 20px 46px 26px;
     background: linear-gradient(180deg, rgba(18, 20, 26, .88), rgba(8, 9, 12, .92));
     border-block-start: 6px solid var(--accent);
     clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 100%, 0 100%);
+    transform: scale(.86); opacity: .5; filter: saturate(.6);
+    transition: transform var(--move) cubic-bezier(.65, 0, .35, 1), opacity var(--move), filter var(--move);
   }
+  .card.active { transform: scale(1.12); opacity: 1; filter: none; }
+  .mode-scroll .card { transform: none; opacity: 1; filter: none; inline-size: auto; min-inline-size: 460px; }
   .title {
     font: 800 34px/1.2 'Cairo', 'Segoe UI', Tahoma, sans-serif; color: var(--accent); direction: rtl; white-space: nowrap;
     text-shadow: 0 2px 8px rgba(0, 0, 0, .5);
   }
-  .logo { block-size: 140px; max-inline-size: 460px; object-fit: contain; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+  .logo { block-size: 140px; max-inline-size: 430px; object-fit: contain; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
   .logo.boxed { block-size: 128px; border-radius: 6px; }
   .logo.tall { block-size: 156px; margin-block: -10px -4px; } /* stacked logos: use the card's full height */
 </style>
@@ -53,12 +61,17 @@
   ];
 
   const q = new URLSearchParams(location.search);
-  const speed = Math.max(10, Number(q.get('speed')) || 70); // px per second
+  const mode = q.get('mode') === 'scroll' ? 'scroll' : 'step';
+  const hold = Math.max(0.5, Number(q.get('hold')) || 2) * 1000;
+  const move = Math.max(0.2, Number(q.get('move')) || 0.8) * 1000;
+  const speed = Math.max(10, Number(q.get('speed')) || 70);
   const toRight = (q.get('dir') || 'rtl') !== 'ltr';
-  if (q.get('bottom')) document.documentElement.style.setProperty('--bottom', `${Number(q.get('bottom'))}px`);
+  const root = document.documentElement.style;
+  if (q.get('bottom')) root.setProperty('--bottom', `${Number(q.get('bottom'))}px`);
+  root.setProperty('--move', `${move}ms`);
+  document.body.classList.add(`mode-${mode}`);
 
   const track = document.getElementById('track');
-  const gap = 40;
   // Moving right, the eye reads right-to-left: lay the set out reversed so it reads in ITEMS order.
   const ordered = toRight ? [...ITEMS].reverse() : ITEMS;
   const makeSet = () => ordered.map((it) => {
@@ -69,33 +82,65 @@
     card.querySelector('img').src = it.logo;
     return card;
   });
+  const ready = () => Promise.all([...track.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
 
-  // Fill the track with copies of the set until it covers the screen twice: then shifting it by
-  // exactly one set width loops without a visible jump.
-  async function build() {
-    track.replaceChildren(...makeSet());
-    await Promise.all([...track.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
-    await document.fonts.ready;
-    const setWidth = track.scrollWidth + gap; // one set incl. the gap to the next set
-    const copies = Math.ceil((1920 * 2) / setWidth) + 1;
-    for (let i = 1; i < copies; i++) track.append(...makeSet());
-    await Promise.all([...track.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
-    run(setWidth);
+  // ---- step mode: one card in the centre, then slide one place --------------------------------
+  // The track holds 5 copies of the set; we keep the centre card inside the middle copy and, after
+  // each slide, jump (without animation) back by one set when we leave it. Copies are identical,
+  // so the jump is invisible.
+  async function runStep() {
+    const SETS = 5, n = ordered.length;
+    for (let s = 0; s < SETS; s++) track.append(...makeSet());
+    await ready(); await document.fonts.ready;
+    const cards = [...track.children];
+    const centreOf = (i) => cards[i].offsetLeft + cards[i].offsetWidth / 2;
+    // Moving right means the next card is the one to the LEFT (index - 1).
+    const step = toRight ? -1 : 1;
+    let i = 2 * n + (toRight ? n - 1 : 0); // first item of ITEMS, in the middle copy
+
+    const place = (animate) => {
+      track.classList.toggle('anim', animate);
+      track.style.transform = `translate3d(${960 - centreOf(i)}px,0,0)`;
+      cards.forEach((c, k) => c.classList.toggle('active', k === i));
+    };
+    const settle = () => { // back into the middle copy, invisibly
+      let j = i;
+      if (j < 2 * n) j += n; else if (j >= 3 * n) j -= n;
+      if (j === i) return;
+      cards.forEach((c) => { c.style.transition = 'none'; });
+      i = j; place(false);
+      void track.offsetWidth; // apply before re-enabling transitions
+      cards.forEach((c) => { c.style.transition = ''; });
+    };
+
+    place(false);
+    const tick = () => {
+      i += step; place(true);
+      setTimeout(() => { settle(); setTimeout(tick, hold); }, move);
+    };
+    setTimeout(tick, hold);
   }
 
-  // requestAnimationFrame with real elapsed time: smooth at any OBS frame rate, never drifts.
-  function run(setWidth) {
+  // ---- scroll mode: the old continuous marquee -------------------------------------------------
+  async function runScroll() {
+    track.replaceChildren(...makeSet());
+    await ready(); await document.fonts.ready;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    const setWidth = track.scrollWidth + gap;
+    const copies = Math.ceil((1920 * 2) / setWidth) + 1;
+    for (let k = 1; k < copies; k++) track.append(...makeSet());
+    await ready();
     let start = null;
     const frame = (t) => {
       if (start === null) start = t;
       const d = (((t - start) / 1000) * speed) % setWidth;
-      const x = toRight ? d - setWidth : -d;
-      track.style.transform = `translate3d(${x}px,0,0)`;
+      track.style.transform = `translate3d(${toRight ? d - setWidth : -d}px,0,0)`;
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }
-  build();
+
+  (mode === 'step' ? runStep : runScroll)();
 </script>
 </body>
 </html>
