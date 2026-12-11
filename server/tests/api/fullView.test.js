@@ -25,6 +25,7 @@ describe('full-screen view switch (auto / match / leaderboard)', () => {
     expect((await got).event.fullView).toBe('leaderboard');
     const live = await request(srv.app).get(`/api/live/${s.ev.slug}`).expect(200);
     expect(live.body.event.fullView).toBe('leaderboard');
+    await agent.put(`/api/events/${s.ev.id}/full-view`).send({ fullView: 'off' }).expect(204);
     await agent.put(`/api/events/${s.ev.id}/full-view`).send({ fullView: 'sideways' }).expect(400);
     await agent.put(`/api/events/${s.ev.id}/full-view`).send({}).expect(400);
     viewer.close();

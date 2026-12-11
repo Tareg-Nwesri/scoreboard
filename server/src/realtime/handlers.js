@@ -22,6 +22,7 @@ const ACTIONS = {
   'timer:adjust': { schema: S.TimerAdjust, roles: ['operator', 'admin'], run: matches.timerAdjust },
   'match:show': { schema: S.Plain, roles: ['operator', 'admin'], run: matches.show },
   'match:hide': { schema: S.Plain, roles: ['operator', 'admin'], run: matches.hide },
+  'match:clear': { schema: S.Plain, roles: ['operator', 'admin'], run: matches.clear },
   'match:end': { schema: S.Plain, roles: ['operator', 'admin'], run: matches.end },
   'match:finish': { schema: S.Finish, roles: ['operator', 'admin'], run: matches.finish },
   'match:pickWinner': { schema: S.PickWinner, roles: ['admin'], run: matches.pickWinner },

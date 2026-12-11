@@ -74,6 +74,15 @@ export async function hide(trx, match, actor) {
   return { kind: 'hide', payload: {}, screenChanged: true };
 }
 
+// A finished match stays on screen until the next one is shown; this takes it off now.
+export async function clear(trx, match, actor) {
+  move(match, 'match:clear', actor);
+  const t = now();
+  await trx('matches').where({ id: match.id }).update({ updated_at: t });
+  await trx('events').where({ id: match.event_id, on_screen_match_id: match.id }).update({ on_screen_match_id: null, updated_at: t });
+  return { kind: 'hide', payload: { cleared: true }, screenChanged: true };
+}
+
 export async function timerStart(trx, match, actor) {
   move(match, 'timer:start', actor);
   if (match.status === 'paused' && Number(match.timer_remaining_ms) <= 0) throw new AppError('INVALID_TRANSITION');
