@@ -80,14 +80,10 @@ function Live({ event, socket, role, reloadEvent, dock }) {
     return ack;
   }, [socket, onScreenId, apply, showToast, t]);
 
-  // Remove = take the graphics off the OBS output only (layout 'hidden'); the match, timer and
-  // scores are untouched. Show again brings back the layout used before.
-  const offScreen = event.overlayLayout === 'hidden';
-  const toggleScreen = () => {
-    if (offScreen) return setLayout(localStorage.getItem(`sb.lastLayout.${event.id}`) || 'full');
-    localStorage.setItem(`sb.lastLayout.${event.id}`, event.overlayLayout ?? 'full');
-    return setLayout('hidden');
-  };
+  // One way to take the scoreboard off OBS: Off on the "shows" switch (every overlay source clears;
+  // match, timer and scores carry on). Any other choice brings it back. A layout left 'hidden' by
+  // an older version counts as off too.
+  const offScreen = (event.fullView ?? 'auto') === 'off' || event.overlayLayout === 'hidden';
 
   const show = async (m) => {
     const ack = await act('match:show', {}, m.id);
@@ -110,11 +106,13 @@ function Live({ event, socket, role, reloadEvent, dock }) {
   const setFullView = useCallback(async (fullView) => {
     try {
       await put(`/events/${event.id}/full-view`, { fullView });
+      // Bring back a layout an older version left on 'hidden'.
+      if (fullView !== 'off' && event.overlayLayout === 'hidden') await put(`/events/${event.id}/overlay`, { overlayLayout: 'full' });
       reloadEvent?.();
     } catch (e) {
       showToast(t(`errors.${e.code}`));
     }
-  }, [event.id, reloadEvent, showToast, t]);
+  }, [event.id, event.overlayLayout, reloadEvent, showToast, t]);
 
   // L shows / hides the leaderboard on the full-screen overlay (not while typing).
   useEffect(() => {
@@ -152,10 +150,6 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           {state && <span className="small muted">{t(`modes.${state.scorerMode}`)}{state.scorerMode === 'separate' && ` · ${t(`modes.${state.combineMethod}`)}`} · <b>{t(`status.${state.status}`)}</b></span>}
         </div>
 
-        <button type="button" className={offScreen ? 'btn-ok' : 'btn-red'} style={{ inlineSize: '100%', fontSize: 18 }} aria-pressed={offScreen} onClick={toggleScreen}>
-          {offScreen ? t('live.showAgain') : t('live.clear')}
-        </button>
-
         {!state && <div className="card muted">{t('live.noMatch')}</div>}
 
         {/* The on-air switches work with or without a match (e.g. leaderboard between matches). */}
@@ -164,7 +158,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>{t('live.onAir')}</h2>
               <div role="group" style={{ display: 'flex', border: '1px solid var(--ink)' }}>
-                {['full', 'bar', 'hidden'].map((l) => (
+                {['full', 'bar'].map((l) => (
                   <button key={l} type="button" aria-pressed={event.overlayLayout === l} onClick={() => setLayout(l)} style={{ border: 0, background: event.overlayLayout === l ? 'var(--ink)' : '#fff', color: event.overlayLayout === l ? '#fff' : 'var(--ink)' }}>{t(`live.layout.${l}`)}</button>
                 ))}
               </div>
@@ -173,17 +167,18 @@ function Live({ event, socket, role, reloadEvent, dock }) {
               <span className="small" style={{ fontWeight: 600 }}>{t('live.fullView.title')}</span>
               <div role="group" aria-label={t('live.fullView.title')} style={{ display: 'flex', border: '1px solid var(--ink)' }}>
                 {['auto', 'match', 'leaderboard', 'off'].map((v) => {
-                  const on = (event.fullView ?? 'auto') === v;
-                  return <button key={v} type="button" aria-pressed={on} onClick={() => setFullView(v)} style={{ border: 0, background: on ? 'var(--ink)' : '#fff', color: on ? '#fff' : 'var(--ink)' }}>{t(`live.fullView.${v}`)}</button>;
+                  const on = v === 'off' ? offScreen : !offScreen && (event.fullView ?? 'auto') === v;
+                  const bg = on ? (v === 'off' ? 'var(--red)' : 'var(--ink)') : '#fff';
+                  return <button key={v} type="button" aria-pressed={on} onClick={() => setFullView(v)} style={{ border: 0, background: bg, color: on ? '#fff' : 'var(--ink)' }}>{t(`live.fullView.${v}`)}</button>;
                 })}
               </div>
             </div>
-            {(event.fullView ?? 'auto') === 'off'
+            {offScreen
               ? <div className="small" style={{ fontWeight: 600, color: 'var(--red-ink)' }}>{t('live.fullView.offNote')}</div>
               : <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
             {!state && <div className="small" style={{ fontWeight: 600 }}>{t('live.noMatchBoard')}</div>}
-            <MiniBoard board={board} th={th} d={d} lang={lang} dim={event.overlayLayout === 'hidden'} />
-            <div className="small muted">{event.overlayLayout === 'hidden' ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
+            <MiniBoard board={board} th={th} d={d} lang={lang} dim={offScreen} />
+            <div className="small muted">{offScreen ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
           </section>
         )}
 

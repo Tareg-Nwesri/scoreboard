@@ -142,20 +142,18 @@
     "missing": "{n} missing",
     "complete": "Complete",
     "fullView": {
-      "title": "Full screen shows",
+      "title": "OBS shows",
       "auto": "Auto",
       "match": "Match",
       "leaderboard": "Leaderboard",
       "hint": "Auto: referee check until the result is confirmed, then final points (5 s), the winner (5 s) and the leaderboard. Key L: leaderboard on / off.",
       "off": "Off",
       "how": "How does it work?",
-      "offNote": "Full screen is off: OBS shows nothing until you pick another option."
+      "offNote": "Off: nothing shows in OBS. Pick Auto, Match or Leaderboard to bring it back."
     },
-    "clear": "Remove from screen",
     "dockLink": "OBS: control panel dock",
     "dockHelp": "In OBS: Docks → Custom Browser Docks, paste the link and name it \"Scoreboard\". Sign in once inside the dock.",
     "dockOpenFull": "Full control panel",
-    "showAgain": "Show on screen again",
     "noMatchBoard": "No match right now. Pick \"Leaderboard\" to show today's ranking full screen."
   },
   "matches": {
