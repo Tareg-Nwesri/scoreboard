@@ -88,6 +88,14 @@ describe('live actions', () => {
     expect(r.match.winnerTeamId).toBe(t.a.id);
     expect(r.match.winMethod).toBe('points');
 
+    // A finished match can be taken off the screen; its result stays.
+    r = await call(t.op, 'match:clear', { matchId: mid });
+    expect(r.ok).toBe(true);
+    expect(r.match.status).toBe('finished');
+    expect(r.match.winnerTeamId).toBe(t.a.id);
+    r = await call(t.op, 'match:clear', { matchId: mid });
+    expect(r.ok).toBe(true);
+
     await new Promise((res) => setTimeout(res, 100));
     const versions = pubStates.map((s) => s.version);
     expect(versions.length).toBeGreaterThan(5);

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { post } from '../../lib/api.js';
 import { useI18n } from '../../i18n.js';
 
 export default function Login() {
   const { t, lang, setLang } = useI18n();
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const next = params.get('next') === '/dock' ? '/dock' : '/admin';
   const [form, setForm] = useState({ username: '', password: '' });
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -15,7 +17,7 @@ export default function Login() {
     setErr(null);
     try {
       await post('/auth/login', form);
-      nav('/admin', { replace: true });
+      nav(next, { replace: true });
     } catch (ex) {
       setErr(t(`errors.${ex.code}`));
     } finally {

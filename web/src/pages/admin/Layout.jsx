@@ -7,7 +7,8 @@ import { useSocket } from '../../hooks/useSocket.js';
 import ConnectionBadge from '../../components/ConnectionBadge.jsx';
 import { useNarrow } from '../../hooks/useNarrow.js';
 
-export default function Layout() {
+// dock: the OBS Custom Browser Dock version (/dock): live control only, a one-line top bar.
+export default function Layout({ dock = false }) {
   const { t, lang, setLang } = useI18n();
   const nav = useNavigate();
   const [ready, setReady] = useState(false);
@@ -44,7 +45,7 @@ export default function Layout() {
         if (!active.length) nav('/admin/events', { replace: true });
         else if (!list.some((e) => e.id === eventId)) setEventIdState(active[0].id);
       })
-      .catch(() => nav('/admin/login', { replace: true }));
+      .catch(() => nav(dock ? '/admin/login?next=/dock' : '/admin/login', { replace: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -106,6 +107,20 @@ export default function Layout() {
       <button type="button" className="adm-tool" onClick={logout}>{t('nav.logout')}</button>
     </div>
   );
+  if (dock) {
+    return (
+      <div style={{ minBlockSize: '100vh', background: 'var(--bg)' }}>
+        <header className="adm-top dock-top">
+          <span className="h adm-brand"><bdi>{event?.name ?? t('app.title')}</bdi></span>
+          <span className={`adm-dot adm-dot-${status}`} title={t(`conn.${status}`)} />
+          <a className="dock-full" href="/admin" target="_blank" rel="noreferrer">{t('live.dockOpenFull')} ↗</a>
+        </header>
+        <div className="adm-body dock-body">
+          <Outlet context={{ event, eventId, events, setEventId, reloadEvent, reloadEvents, socket, status, role: 'admin', dock: true }} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div style={{ minBlockSize: '100vh', background: 'var(--bg)' }}>
       <header className="adm-top">

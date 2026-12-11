@@ -15,13 +15,13 @@ import Logo from '../../components/Logo.jsx';
 
 export default function LiveControl(props) {
   const ctx = useOutletContext() ?? {};
-  const { event, socket, role, reloadEvent } = { ...ctx, ...props };
+  const { event, socket, role, reloadEvent, dock } = { ...ctx, ...props };
   const { t } = useI18n();
   if (!event) return <p className="muted">{t('app.loading')}</p>;
-  return <Live event={event} socket={socket} role={role} reloadEvent={reloadEvent} />;
+  return <Live event={event} socket={socket} role={role} reloadEvent={reloadEvent} dock={!!dock} />;
 }
 
-function Live({ event, socket, role, reloadEvent }) {
+function Live({ event, socket, role, reloadEvent, dock }) {
   const { t, lang } = useI18n();
   const [matches, setMatches] = useState([]);
   const [viewers, setViewers] = useState(null);
@@ -80,6 +80,11 @@ function Live({ event, socket, role, reloadEvent }) {
     return ack;
   }, [socket, onScreenId, apply, showToast, t]);
 
+  const clear = async () => {
+    const ack = await act('match:clear');
+    if (ack?.ok) reloadEvent?.();
+  };
+
   const show = async (m) => {
     const ack = await act('match:show', {}, m.id);
     if (ack?.ok) reloadEvent?.();
@@ -134,7 +139,7 @@ function Live({ event, socket, role, reloadEvent }) {
   const isLive = state && ['running', 'paused', 'ko_pending', 'judging'].includes(state.status);
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
+    <div className={dock ? 'live-dock' : undefined} style={{ display: 'flex', flexWrap: 'wrap', gap: dock ? 10 : 20 }}>
       <main style={{ flex: '999 1 620px', minInlineSize: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 12 }}>
           <h1 className="h" style={{ margin: 0, fontSize: 28 }}>
@@ -158,13 +163,15 @@ function Live({ event, socket, role, reloadEvent }) {
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <span className="small" style={{ fontWeight: 600 }}>{t('live.fullView.title')}</span>
               <div role="group" aria-label={t('live.fullView.title')} style={{ display: 'flex', border: '1px solid var(--ink)' }}>
-                {['auto', 'match', 'leaderboard'].map((v) => {
+                {['auto', 'match', 'leaderboard', 'off'].map((v) => {
                   const on = (event.fullView ?? 'auto') === v;
                   return <button key={v} type="button" aria-pressed={on} onClick={() => setFullView(v)} style={{ border: 0, background: on ? 'var(--ink)' : '#fff', color: on ? '#fff' : 'var(--ink)' }}>{t(`live.fullView.${v}`)}</button>;
                 })}
               </div>
             </div>
-            <div className="small muted">{t('live.fullView.hint')}</div>
+            {(event.fullView ?? 'auto') === 'off'
+              ? <div className="small" style={{ fontWeight: 600, color: 'var(--red-ink)' }}>{t('live.fullView.offNote')}</div>
+              : <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
             <MiniBoard board={board} th={th} d={d} lang={lang} dim={event.overlayLayout === 'hidden'} />
             <div className="small muted">{event.overlayLayout === 'hidden' ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
           </section>
@@ -184,7 +191,10 @@ function Live({ event, socket, role, reloadEvent }) {
 
         {state?.status === 'finished' && (
           <section role="status" className="card" style={{ border: `2px solid ${state.winnerTeamId === state.teamA.id ? th.a : th.b}`, fontWeight: 600 }}>
-            {state.winnerTeamId ? t('live.winner', { team: '⁨' + teamsById[state.winnerTeamId]?.name + '⁩', method: t(`win.${state.winMethod}`) }) : t('live.drawDone')}
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span>{state.winnerTeamId ? t('live.winner', { team: '⁨' + teamsById[state.winnerTeamId]?.name + '⁩', method: t(`win.${state.winMethod}`) }) : t('live.drawDone')}</span>
+              <button type="button" className="btn-ghost btn-sm" onClick={clear}>{t('live.clear')}</button>
+            </div>
           </section>
         )}
 
@@ -221,9 +231,10 @@ function Live({ event, socket, role, reloadEvent }) {
             </div>
           ))}
           {state?.status === 'on_screen' && <button type="button" className="btn-ghost" style={{ inlineSize: '100%', marginBlockStart: 8 }} onClick={() => act('match:hide').then(() => reloadEvent?.())}>{t('live.hide')}</button>}
+          {['finished', 'cancelled'].includes(state?.status) && <button type="button" className="btn-ghost" style={{ inlineSize: '100%', marginBlockStart: 8 }} onClick={clear}>{t('live.clear')}</button>}
         </section>
 
-        <section className="card">
+        {!dock && <section className="card">
           <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>{t('live.activity')}</h2>
           {log.map((e) => (
             <div key={e.id} style={{ display: 'flex', gap: 10, padding: '8px 0', borderBlockStart: '1px solid var(--line)', fontSize: 14, opacity: e.reversed ? 0.5 : 1 }}>
@@ -232,20 +243,24 @@ function Live({ event, socket, role, reloadEvent }) {
             </div>
           ))}
           {isAdmin && state && <Link to={`/admin/history/${state.id}`} style={{ display: 'inline-block', marginBlockStart: 8, fontWeight: 600, textDecoration: 'none' }}>{t('live.fullHistory')}</Link>}
-        </section>
+        </section>}
 
-        {viewers && (
+        {!dock && viewers && (
           <section className="card small">{t('live.viewers', { n: viewers.viewers, peak: viewers.peak ?? event.peakViewers ?? 0, o: viewers.overlays })}</section>
         )}
 
-        <section className="card small stack" style={{ gap: 6 }}>
+        {!dock && <section className="card small stack" style={{ gap: 6 }}>
           <h2 style={{ margin: 0, fontSize: 16 }}>{t('live.links')}</h2>
           <CopyLink label={t('live.overlayAuto')} url={`${base}/overlay/${event.slug}`} />
           <CopyLink label={t('live.overlayFull')} url={`${base}/overlay/${event.slug}?layout=full`} />
           <CopyLink label={t('live.overlayBar')} url={`${base}/overlay/${event.slug}?layout=bar`} />
           <CopyLink label={t('live.publicPage')} url={`${base}/live/${event.slug}`} />
           <CopyLink label={t('live.embed')} url={`<iframe src="${base}/embed/${event.slug}" width="420" height="360" style="border:0"></iframe>`} />
-        </section>
+          {isAdmin && <>
+            <CopyLink label={t('live.dockLink')} url={`${base}/dock`} strong />
+            <div className="muted" style={{ fontSize: 13 }}>{t('live.dockHelp')}</div>
+          </>}
+        </section>}
       </aside>
 
       {modal && <CorrectModal state={state} cell={modal} onClose={() => setModal(null)} act={act} />}
@@ -398,7 +413,7 @@ function CorrectModal({ state, cell, onClose, act }) {
   );
 }
 
-function CopyLink({ label, url }) {
+function CopyLink({ label, url, strong }) {
   const { t } = useI18n();
   const [done, setDone] = useState(false);
   const copy = async () => {
@@ -412,7 +427,7 @@ function CopyLink({ label, url }) {
   };
   return (
     <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-      <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: strong ? 700 : undefined }}>{label}</span>
       <button type="button" className="btn-ghost btn-sm" onClick={copy}>{done ? t('app.copied') : t('app.copy')}</button>
     </div>
   );

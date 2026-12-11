@@ -6,7 +6,7 @@
 // ?anim=off turns all motion off.
 // Full screen, end of match (event setting fullView = auto): "Referee check" while the result is
 // being decided, then once the result is confirmed AND this source is on air: final points (5 s),
-// the winner reveal (5 s), then the leaderboard until the next match. fullView = match | leaderboard
+// the winner reveal (5 s), then the leaderboard until the next match. fullView = off clears the full screen; match | leaderboard
 // lets the operator force one view (Live Control switch, key L).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -164,11 +164,12 @@ export default function Overlay() {
   // What the full screen shows: 'match' (face-off board, incl. referee check and final points),
   // 'winner', or 'board' (leaderboard).
   let fullView = 'match';
-  if (fullMode === 'leaderboard') fullView = 'board';
+  if (fullMode === 'off') fullView = 'none';
+  else if (fullMode === 'leaderboard') fullView = 'board';
   else if (fullMode === 'auto' && match?.status === 'finished') fullView = seqStep === 'winner' ? 'winner' : seqStep === 'board' ? 'board' : 'match';
   else if (fullMode === 'auto' && !match) fullView = 'board';
   if (fullView === 'board' && !board) fullView = match ? 'match' : 'none';
-  if (fullView !== 'board' && !match && !lastMatch.current) fullView = 'none';
+  if (fullView !== 'board' && !match) fullView = 'none'; // removed from screen: clear (the old match stays only while its exit plays)
   let target = wantLayout === 'full' ? `full:${fullView}` : match ? wantLayout : 'hidden';
   if (target === 'full:none') target = 'hidden';
   const [shown, phase] = usePresence(target, animate);

@@ -15,6 +15,7 @@ export const TRANSITIONS = [
   { from: ['ko_pending'], action: 'ko:confirm', to: 'finished', who: ['admin'] },
   { from: ['judging'], action: 'match:finish', to: 'finished', who: ['admin', 'operator'] },
   { from: ['judging'], action: 'match:pickWinner', to: 'finished', who: ['admin'] },
+  { from: ['finished', 'cancelled'], action: 'match:clear', to: null, who: ['operator', 'admin'] }, // takes it off the screen, status unchanged
   { from: ['scheduled', 'on_screen'], action: 'match:cancel', to: 'cancelled', who: ['admin'] },
 ];
 

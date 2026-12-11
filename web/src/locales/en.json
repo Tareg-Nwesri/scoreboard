@@ -146,8 +146,15 @@
       "auto": "Auto",
       "match": "Match",
       "leaderboard": "Leaderboard",
-      "hint": "Auto: referee check until the result is confirmed, then final points (5 s), the winner (5 s) and the leaderboard. Key L: leaderboard on / off."
-    }
+      "hint": "Auto: referee check until the result is confirmed, then final points (5 s), the winner (5 s) and the leaderboard. Key L: leaderboard on / off.",
+      "off": "Off",
+      "how": "How does it work?",
+      "offNote": "Full screen is off: OBS shows nothing until you pick another option."
+    },
+    "clear": "Remove from screen",
+    "dockLink": "OBS: control panel dock",
+    "dockHelp": "In OBS: Docks → Custom Browser Docks, paste the link and name it \"Scoreboard\". Sign in once inside the dock.",
+    "dockOpenFull": "Full control panel"
   },
   "matches": {
     "add": "Add to schedule",

@@ -27,7 +27,7 @@ export const EventCreate = z.object({
 });
 export const EventUpdate = EventCreate.partial().extend({
   overlayLayout: z.enum(['full', 'bar', 'hidden']).optional(),
-  fullView: z.enum(['auto', 'match', 'leaderboard']).optional(),
+  fullView: z.enum(['auto', 'match', 'leaderboard', 'off']).optional(),
 });
 
 export const TeamInput = z.object({

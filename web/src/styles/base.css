@@ -61,15 +61,27 @@ input[type=checkbox], input[type=radio] { accent-color: var(--ink); }
 .adm-tool { background: transparent; color: var(--muted-2); border: 0; min-block-size: 34px; font-size: 14px; font-weight: 400; }
 .adm-body { max-inline-size: 1240px; margin-inline: auto; padding: 20px; }
 .adm-current, .adm-dot, .adm-menu-btn { display: none; }
+.adm-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; flex: none; background: var(--red); }
+.adm-dot-online { background: var(--ok-2); }
+.adm-dot-reconnecting { background: #f0b429; }
+
+/* OBS dock (/dock): one thin bar, tight cards, nothing extra */
+.adm-top.dock-top { position: sticky; inset-block-start: 0; z-index: 30; flex-wrap: nowrap; gap: 10px; padding: 0 10px; min-block-size: 40px; }
+.dock-top .adm-brand { font-size: 15px; flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-top .adm-dot { display: block; }
+.dock-full { color: var(--muted-2); font-size: 13px; text-decoration: none; white-space: nowrap; }
+.adm-body.dock-body { padding: 8px; }
+.live-dock h1.h { font-size: 20px !important; }
+.live-dock .card { padding: 10px; }
+.live-dock .stack { gap: 8px; }
+details > summary { list-style-position: inside; }
 
 @media (max-width: 760px) {
   .adm-top { position: sticky; inset-block-start: 0; z-index: 30; flex-wrap: nowrap; gap: 10px; padding: 0 4px 0 12px; min-block-size: 52px; }
   [dir=rtl] .adm-top { padding: 0 12px 0 4px; }
   .adm-brand { font-size: 17px; flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-dot { display: block; }
   .adm-current { display: block; color: var(--muted-2); font-size: 14px; white-space: nowrap; }
-  .adm-dot { display: block; inline-size: 8px; block-size: 8px; border-radius: 50%; flex: none; background: var(--red); }
-  .adm-dot-online { background: var(--ok-2); }
-  .adm-dot-reconnecting { background: #f0b429; }
   .adm-menu-btn { display: flex; align-items: center; justify-content: center; inline-size: 48px; min-block-size: 48px; padding: 0; background: transparent; border: 0; color: #fff; flex: none; }
   .adm-burger { display: flex; flex-direction: column; gap: 5px; }
   .adm-burger i { display: block; inline-size: 22px; block-size: 2px; background: currentColor; }
