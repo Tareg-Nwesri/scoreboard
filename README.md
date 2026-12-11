@@ -30,6 +30,44 @@ npm run dev                                   # server :3000 + web :5173
 
 Open http://localhost:5173/admin. Without `ADMIN_PASSWORD` the first start prints a generated password.
 
+## Run with Docker Compose
+
+Needs Docker Desktop (Windows/Mac) or Docker Engine + the compose plugin (Linux). One container runs
+the server and the built web app; the database and uploaded logos live in the `scoreboard-data`
+volume, so they survive restarts, rebuilds and `docker compose down`.
+
+```bash
+cp .env.docker.example .env      # Windows: copy .env.docker.example .env
+# edit .env: set SESSION_SECRET (64 random characters), ADMIN_PASSWORD and PUBLIC_URL
+docker compose up -d --build     # first start migrates the database and creates the admin
+```
+
+Open http://localhost:3000/admin (or the port in `SCOREBOARD_PORT`). For phones on the same Wi-Fi,
+set `PUBLIC_URL` to the computer's LAN address (e.g. `http://192.168.1.20:3000`) so referee links work.
+If the normal `start-scoreboard.cmd` server is running too, close it or set `SCOREBOARD_PORT=3001`.
+
+| Task | Command |
+| --- | --- |
+| Logs | `docker compose logs -f` |
+| Update after `git pull` | `docker compose up -d --build` |
+| Stop / start | `docker compose stop` / `docker compose start` |
+| Back up (safe while running) | `docker compose exec scoreboard node src/db/backup.js` (files go to `/data/backups` in the volume) |
+| Copy backups out | `docker compose cp scoreboard:/data/backups ./backups` |
+| Demo event | `docker compose exec scoreboard node src/db/seeds/demo.js` |
+
+**Bring in an existing database** (e.g. the one in `server/data`): stop the other server first, then
+
+```bash
+docker compose up -d --build && docker compose stop
+docker compose run --rm -v "./server/data:/import" scoreboard node src/db/backup.js restore /import
+docker compose start
+```
+
+`restore` reads `/import/scoreboard.db` (+ its `-wal`) and `/import/uploads`, checks the database,
+backs up whatever the volume held before, and never writes to the source folder.
+The OBS overlay links and the OBS bridge keep working: they only need the address and port.
+`docker compose down -v` deletes the volume (all data): don't use `-v` unless you mean it.
+
 ## Tests
 
 ```bash
