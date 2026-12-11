@@ -158,7 +158,8 @@ function Live({ event, socket, role, reloadEvent, dock }) {
 
         {!state && <div className="card muted">{t('live.noMatch')}</div>}
 
-        {state && (
+        {/* The on-air switches work with or without a match (e.g. leaderboard between matches). */}
+        {(
           <section className="card stack">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>{t('live.onAir')}</h2>
@@ -180,6 +181,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
             {(event.fullView ?? 'auto') === 'off'
               ? <div className="small" style={{ fontWeight: 600, color: 'var(--red-ink)' }}>{t('live.fullView.offNote')}</div>
               : <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
+            {!state && <div className="small" style={{ fontWeight: 600 }}>{t('live.noMatchBoard')}</div>}
             <MiniBoard board={board} th={th} d={d} lang={lang} dim={event.overlayLayout === 'hidden'} />
             <div className="small muted">{event.overlayLayout === 'hidden' ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
           </section>
@@ -263,7 +265,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           <CopyLink label={t('live.publicPage')} url={`${base}/live/${event.slug}`} />
           <CopyLink label={t('live.embed')} url={`<iframe src="${base}/embed/${event.slug}" width="420" height="360" style="border:0"></iframe>`} />
           {isAdmin && <>
-            <CopyLink label={t('live.dockLink')} url={`${base}/dock`} strong />
+            <CopyLink label={t('live.dockLink')} url={`${base}/admin/dock`} strong />
             <div className="muted" style={{ fontSize: 13 }}>{t('live.dockHelp')}</div>
           </>}
         </section>}

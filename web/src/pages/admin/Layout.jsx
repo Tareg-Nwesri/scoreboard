@@ -7,7 +7,7 @@ import { useSocket } from '../../hooks/useSocket.js';
 import ConnectionBadge from '../../components/ConnectionBadge.jsx';
 import { useNarrow } from '../../hooks/useNarrow.js';
 
-// dock: the OBS Custom Browser Dock version (/dock): live control only, a one-line top bar.
+// dock: the OBS Custom Browser Dock version (/admin/dock, admin login required like all of /admin): live control only, a one-line top bar.
 export default function Layout({ dock = false }) {
   const { t, lang, setLang } = useI18n();
   const nav = useNavigate();
@@ -45,7 +45,7 @@ export default function Layout({ dock = false }) {
         if (!active.length) nav('/admin/events', { replace: true });
         else if (!list.some((e) => e.id === eventId)) setEventIdState(active[0].id);
       })
-      .catch(() => nav(dock ? '/admin/login?next=/dock' : '/admin/login', { replace: true }));
+      .catch(() => nav(dock ? '/admin/login?next=/admin/dock' : '/admin/login', { replace: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
