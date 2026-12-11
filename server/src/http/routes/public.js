@@ -46,18 +46,22 @@ router.get('/live/:slug', async (req, res) => {
 });
 
 // Daily leaderboard for public pages and OBS. ?day=<id> shows a saved day.
-router.get('/leaderboard/:slug', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
+export async function boardPayload(slug, dayId = null) {
   const knex = getKnex();
-  const e = await knex('events').where({ slug: req.params.slug }).first();
+  const e = await knex('events').where({ slug }).first();
   if (!e) throw new AppError('NOT_FOUND');
-  const dayId = req.query.day ? Number(req.query.day) : null;
-  if (dayId != null && !Number.isInteger(dayId)) throw new AppError('NOT_FOUND');
   const ev = eventView(e);
-  res.json({
+  return {
     event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme },
     ...(await leaderboard(knex, e.id, dayId)),
-  });
+  };
+}
+
+router.get('/leaderboard/:slug', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const dayId = req.query.day ? Number(req.query.day) : null;
+  if (dayId != null && !Number.isInteger(dayId)) throw new AppError('NOT_FOUND');
+  res.json(await boardPayload(req.params.slug, dayId));
 });
 
 router.get('/health', async (_req, res) => {

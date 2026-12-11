@@ -22,6 +22,9 @@ const Env = z.object({
   BACKUP_DB_CLIENT: z.enum(['mysql2', 'pg']).default('mysql2'),
   BACKUP_DB_URL: z.string().default(''),
   BACKUP_EVERY_MIN: z.coerce.number().default(5),
+  // Optional public mirror on Cloudflare (worker/): where to push, and the shared push secret.
+  MIRROR_URL: z.string().default(''),
+  MIRROR_SECRET: z.string().default(''),
 });
 
 const parsed = Env.parse(process.env);

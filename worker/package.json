@@ -1,0 +1,13 @@
+{
+  "name": "score-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:mirror --prefix ../web",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

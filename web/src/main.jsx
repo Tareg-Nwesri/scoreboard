@@ -29,7 +29,28 @@ const Overlay = lazy(() => import('./pages/Overlay.jsx'));
 const Board = lazy(() => import('./pages/Board.jsx'));
 const AdminBoard = lazy(() => import('./pages/admin/Board.jsx'));
 
+// The Cloudflare public mirror build (VITE_MIRROR=1) has the viewer screens only: read-only.
+const MIRROR = import.meta.env.VITE_MIRROR === '1';
+
+function MirrorApp() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/live/:slug" element={<Public />} />
+          <Route path="/embed/:slug" element={<Public compact />} />
+          <Route path="/overlay/:slug" element={<Overlay />} />
+          <Route path="/overlay/:slug/board" element={<Board obs />} />
+          <Route path="/board/:slug" element={<Board />} />
+          <Route path="*" element={<p style={{ padding: 24, fontFamily: 'var(--font-body)' }}>404</p>} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}
+
 function App() {
+  if (MIRROR) return <MirrorApp />;
   return (
     <BrowserRouter>
       <Suspense fallback={null}>
