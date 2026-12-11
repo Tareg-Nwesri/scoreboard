@@ -47,9 +47,10 @@ function App() {
             <Route path="settings" element={<Settings />} />
             <Route path="events" element={<Events />} />
           </Route>
-          <Route path="/dock" element={<AdminLayout dock />}>
+          <Route path="/admin/dock" element={<AdminLayout dock />}>
             <Route index element={<LiveControl mode="admin" />} />
           </Route>
+          <Route path="/dock" element={<Navigate to="/admin/dock" replace />} />
           <Route path="/op/:secret?" element={<Operator />} />
           <Route path="/r/:secret?" element={<Referee />} />
           <Route path="/live/:slug" element={<Public />} />

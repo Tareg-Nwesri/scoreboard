@@ -172,6 +172,9 @@ export default function Overlay() {
   if (fullView === 'board' && !board) fullView = match ? 'match' : 'none';
   if (fullView !== 'board' && !match) fullView = 'none'; // removed from screen: clear (the old match stays only while its exit plays)
   let target = wantLayout === 'full' ? `full:${fullView}` : match ? wantLayout : 'hidden';
+  // 'Leaderboard' chosen on the switch: show it full screen even with no match or with the bar layout
+  // (not on a source fixed to ?layout=bar, which never loads the board).
+  if (fullMode === 'leaderboard' && wantLayout !== 'hidden' && fixedLayout !== 'bar' && board) target = 'full:board';
   if (target === 'full:none') target = 'hidden';
   const [shown, phase] = usePresence(target, animate);
   const [layout, view] = shown.split(':');

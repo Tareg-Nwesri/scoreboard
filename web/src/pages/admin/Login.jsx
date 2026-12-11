@@ -7,7 +7,7 @@ export default function Login() {
   const { t, lang, setLang } = useI18n();
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get('next') === '/dock' ? '/dock' : '/admin';
+  const next = params.get('next') === '/admin/dock' ? '/admin/dock' : '/admin';
   const [form, setForm] = useState({ username: '', password: '' });
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);

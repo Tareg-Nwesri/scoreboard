@@ -155,7 +155,8 @@
     "dockLink": "OBS: control panel dock",
     "dockHelp": "In OBS: Docks → Custom Browser Docks, paste the link and name it \"Scoreboard\". Sign in once inside the dock.",
     "dockOpenFull": "Full control panel",
-    "showAgain": "Show on screen again"
+    "showAgain": "Show on screen again",
+    "noMatchBoard": "No match right now. Pick \"Leaderboard\" to show today's ranking full screen."
   },
   "matches": {
     "add": "Add to schedule",
