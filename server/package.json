@@ -9,6 +9,7 @@
     "start": "node src/index.js",
     "migrate": "node src/db/migrate.js",
     "seed:demo": "node src/db/seeds/demo.js",
+    "backup": "node src/db/backup.js",
     "test": "vitest run tests/unit tests/api",
     "test:concurrency": "vitest run tests/concurrency"
   },
