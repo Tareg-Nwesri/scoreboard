@@ -53,7 +53,7 @@ export default function Referees() {
         <span className="small muted">{t('referees.connected', { n: nOnline, m: event.staff.filter((s) => s.isActive).length })}</span>
       </div>
       <section className="card scroll-x" style={{ padding: 0 }}>
-        <table className="tbl">
+        <table className="tbl tbl-stack">
           <thead><tr><th>{t('referees.name')}</th><th>{t('referees.role')}</th><th>{t('referees.link')}</th><th>{t('referees.connection')}</th><th /></tr></thead>
           <tbody>
             {event.staff.map((s) => (
@@ -69,7 +69,7 @@ export default function Referees() {
                 </td>
                 <td style={{ fontWeight: 700, color: s.isActive ? 'var(--ok)' : 'var(--muted)' }}>{s.isActive ? t('referees.activeLink') : t('referees.stopped')}</td>
                 <td style={{ whiteSpace: 'nowrap' }}><span className="dot" style={{ borderRadius: '50%', background: isOnline(s) ? 'var(--ok-2)' : 'var(--red-ink)', marginInlineEnd: 6 }} />{isOnline(s) ? t('referees.online') : t('referees.offline')}</td>
-                <td style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
+                <td className="cell-actions" style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => newLink(s)}>{t('referees.newLink')}</button>{' '}
                   <button type="button" className="btn-ghost btn-sm" onClick={() => run(() => put(`/events/${event.id}/staff/${s.id}`, { isActive: !s.isActive }))}>{s.isActive ? t('referees.disable') : t('referees.enable')}</button>
                 </td>

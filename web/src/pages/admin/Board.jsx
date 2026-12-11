@@ -7,10 +7,12 @@ import { useToast } from '../../hooks/useToast.js';
 import { dayTitle, dayDate } from '../../hooks/useLeaderboard.js';
 import { Page, ErrorLine, Split } from '../../components/Field.jsx';
 import LeaderboardTable from '../../components/LeaderboardTable.jsx';
+import { useNarrow } from '../../hooks/useNarrow.js';
 
 export default function AdminBoard() {
   const { event, socket } = useOutletContext();
   const { t, lang } = useI18n();
+  const narrow = useNarrow();
   const [dayId, setDayId] = useState(null);
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
@@ -65,7 +67,7 @@ export default function AdminBoard() {
         <h1 className="h" style={{ margin: 0, fontSize: 30 }}>{dayTitle(data.day, t, lang)}</h1>
         <span className="small muted">{t('board.title')} · {isToday ? t('board.since', { time: dayDate(data.day.startedAt, lang) }) : `${dayDate(data.day.startedAt, lang)} – ${dayDate(data.day.closedAt, lang)}`}</span>
       </div>
-      {data.rows.length === 0 ? <div className="card muted">{t('board.empty')}</div> : <LeaderboardTable rows={data.rows} digits={event.digits} />}
+      {data.rows.length === 0 ? <div className="card muted">{t('board.empty')}</div> : <LeaderboardTable rows={data.rows} digits={event.digits} size={narrow ? 'compact' : 'page'} />}
       {isToday && !data.rows.some((r) => r.played > 0) && <div className="small muted">{t('board.noMatches')}</div>}
       <ErrorLine error={err} t={t} />
     </>
