@@ -38,6 +38,7 @@
   }
   .logo { block-size: 140px; max-inline-size: 460px; object-fit: contain; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
   .logo.boxed { block-size: 128px; border-radius: 6px; }
+  .logo.tall { block-size: 156px; margin-block: -10px -4px; } /* stacked logos: use the card's full height */
 </style>
 </head>
 <body>
@@ -46,7 +47,7 @@
   // Edit here: title above the logo, logo file in this folder. Order = order on screen.
   const ITEMS = [
     { title: 'بطولة', logo: 'drb.png' },
-    { title: 'منسق البطولة', logo: 'digital-robotics.png', boxed: true },
+    { title: 'منسق البطولة', logo: 'digital-robotics.png', tall: true },
     { title: 'الراعي الرسمي', logo: 'waha.png' },
     { title: 'في معرض', logo: 'taqnya.png' },
   ];
@@ -63,7 +64,7 @@
   const makeSet = () => ordered.map((it) => {
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<div class="title"></div><img class="logo${it.boxed ? ' boxed' : ''}" alt="">`;
+    card.innerHTML = `<div class="title"></div><img class="logo${it.boxed ? ' boxed' : ''}${it.tall ? ' tall' : ''}" alt="">`;
     card.querySelector('.title').textContent = it.title;
     card.querySelector('img').src = it.logo;
     return card;
