@@ -80,9 +80,13 @@ function Live({ event, socket, role, reloadEvent, dock }) {
     return ack;
   }, [socket, onScreenId, apply, showToast, t]);
 
-  const clear = async () => {
-    const ack = await act('match:clear');
-    if (ack?.ok) reloadEvent?.();
+  // Remove = take the graphics off the OBS output only (layout 'hidden'); the match, timer and
+  // scores are untouched. Show again brings back the layout used before.
+  const offScreen = event.overlayLayout === 'hidden';
+  const toggleScreen = () => {
+    if (offScreen) return setLayout(localStorage.getItem(`sb.lastLayout.${event.id}`) || 'full');
+    localStorage.setItem(`sb.lastLayout.${event.id}`, event.overlayLayout ?? 'full');
+    return setLayout('hidden');
   };
 
   const show = async (m) => {
@@ -148,6 +152,10 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           {state && <span className="small muted">{t(`modes.${state.scorerMode}`)}{state.scorerMode === 'separate' && ` · ${t(`modes.${state.combineMethod}`)}`} · <b>{t(`status.${state.status}`)}</b></span>}
         </div>
 
+        <button type="button" className={offScreen ? 'btn-ok' : 'btn-red'} style={{ inlineSize: '100%', fontSize: 18 }} aria-pressed={offScreen} onClick={toggleScreen}>
+          {offScreen ? t('live.showAgain') : t('live.clear')}
+        </button>
+
         {!state && <div className="card muted">{t('live.noMatch')}</div>}
 
         {state && (
@@ -193,7 +201,6 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           <section role="status" className="card" style={{ border: `2px solid ${state.winnerTeamId === state.teamA.id ? th.a : th.b}`, fontWeight: 600 }}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span>{state.winnerTeamId ? t('live.winner', { team: '⁨' + teamsById[state.winnerTeamId]?.name + '⁩', method: t(`win.${state.winMethod}`) }) : t('live.drawDone')}</span>
-              <button type="button" className="btn-ghost btn-sm" onClick={clear}>{t('live.clear')}</button>
             </div>
           </section>
         )}
@@ -231,7 +238,6 @@ function Live({ event, socket, role, reloadEvent, dock }) {
             </div>
           ))}
           {state?.status === 'on_screen' && <button type="button" className="btn-ghost" style={{ inlineSize: '100%', marginBlockStart: 8 }} onClick={() => act('match:hide').then(() => reloadEvent?.())}>{t('live.hide')}</button>}
-          {['finished', 'cancelled'].includes(state?.status) && <button type="button" className="btn-ghost" style={{ inlineSize: '100%', marginBlockStart: 8 }} onClick={clear}>{t('live.clear')}</button>}
         </section>
 
         {!dock && <section className="card">

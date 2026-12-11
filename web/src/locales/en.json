@@ -154,7 +154,8 @@
     "clear": "Remove from screen",
     "dockLink": "OBS: control panel dock",
     "dockHelp": "In OBS: Docks → Custom Browser Docks, paste the link and name it \"Scoreboard\". Sign in once inside the dock.",
-    "dockOpenFull": "Full control panel"
+    "dockOpenFull": "Full control panel",
+    "showAgain": "Show on screen again"
   },
   "matches": {
     "add": "Add to schedule",

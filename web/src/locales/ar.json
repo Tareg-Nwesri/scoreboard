@@ -154,7 +154,8 @@
     "clear": "إزالة من الشاشة",
     "dockLink": "OBS: لوحة تحكم داخل OBS",
     "dockHelp": "في OBS: Docks ← Custom Browser Docks، الصق الرابط وسمّه «النتائج». سجّل الدخول مرة واحدة داخل اللوحة.",
-    "dockOpenFull": "لوحة التحكم الكاملة"
+    "dockOpenFull": "لوحة التحكم الكاملة",
+    "showAgain": "إظهار على الشاشة مرة أخرى"
   },
   "matches": {
     "add": "إضافة إلى الجدول",
