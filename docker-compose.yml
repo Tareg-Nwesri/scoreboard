@@ -16,6 +16,10 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-0}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: ${TZ:-Africa/Tripoli}
+      # Optional backup copy to the home server's MariaDB/MySQL (backup only, never read)
+      BACKUP_DB_CLIENT: ${BACKUP_DB_CLIENT:-mysql2}
+      BACKUP_DB_URL: ${BACKUP_DB_URL:-}
+      BACKUP_EVERY_MIN: ${BACKUP_EVERY_MIN:-5}
     volumes:
       - scoreboard-data:/data
     stop_grace_period: 10s

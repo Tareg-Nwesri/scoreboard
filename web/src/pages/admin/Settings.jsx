@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { put, post } from '../../lib/api.js';
+import { get, put, post } from '../../lib/api.js';
 import { useI18n } from '../../i18n.js';
 import { Field, Page, ErrorLine } from '../../components/Field.jsx';
 import LogoUpload from '../../components/LogoUpload.jsx';
@@ -85,6 +85,42 @@ export default function Settings() {
         </div>
         <div><button className="btn">{t('app.save')}</button></div>
       </form>
+      <BackupCopy t={t} />
     </Page>
+  );
+}
+
+// Status of the backup copy to the home server (set up in .env: BACKUP_DB_URL).
+function BackupCopy({ t }) {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const load = () => get('/backup-copy').then(setSt).catch(() => {});
+    load();
+    const id = setInterval(load, 30_000);
+    return () => clearInterval(id);
+  }, []);
+  if (!st) return null;
+  const when = (ms) => (ms ? new Date(ms).toLocaleString() : '—');
+  const failing = st.lastErrorAt && (!st.lastOkAt || st.lastErrorAt > st.lastOkAt);
+  const run = async () => {
+    setBusy(true);
+    try {
+      setSt(await post('/backup-copy/run'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card stack" style={{ maxInlineSize: 720 }}>
+      <h2 style={{ margin: 0, fontSize: 16 }}>{t('settings.backupCopy')}</h2>
+      {!st.enabled ? <div className="small muted">{t('settings.backupOff')}</div> : (
+        <>
+          <div className="small">{t('settings.backupLast')}: <b dir="ltr">{when(st.lastOkAt)}</b>{st.lastOkAt ? ` · ${t('settings.backupRows', { n: st.rows })}` : ''}</div>
+          {failing && <div className="err">{t('settings.backupFailing')} <span dir="ltr">({st.lastError})</span></div>}
+          <div><button type="button" className="btn-ghost" disabled={busy} onClick={run}>{t('settings.backupNow')}</button></div>
+        </>
+      )}
+    </section>
   );
 }

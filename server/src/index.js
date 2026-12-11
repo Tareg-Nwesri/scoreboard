@@ -6,6 +6,7 @@ import { ensureAdmin } from './db/seed.js';
 import { createApp } from './app.js';
 import { createRealtime } from './realtime/index.js';
 import { restoreTimers } from './services/timer.js';
+import { startMirror, stopMirror } from './services/mirror.js';
 
 const knex = getKnex();
 await knex.migrate.latest();
@@ -18,6 +19,7 @@ const { app, sessionMiddleware } = createApp();
 const server = http.createServer(app);
 createRealtime(server, sessionMiddleware);
 const armed = await restoreTimers();
+startMirror();
 
 server.listen(config.PORT, config.HOST, () => {
   console.log(`Scoreboard listening on http://${config.HOST}:${config.PORT} (${config.DB_CLIENT}); ${armed} running timer(s) restored`);
@@ -26,6 +28,7 @@ server.listen(config.PORT, config.HOST, () => {
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
     server.close();
+    stopMirror().catch(() => {});
     knex.destroy().finally(() => process.exit(0));
   });
 }

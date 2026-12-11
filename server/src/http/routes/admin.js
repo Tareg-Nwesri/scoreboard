@@ -12,6 +12,7 @@ import { presenceFor } from '../../realtime/presence.js';
 import { leaderboard, resetDay } from '../../services/leaderboard.js';
 import { planImport, applyImport, summarize } from '../../services/teamImport.js';
 import { sendLeaderboardChanged } from '../../realtime/bus.js';
+import { mirrorStatus, runMirror } from '../../services/mirror.js';
 
 const router = Router();
 const admin = requireRole('admin');
@@ -73,6 +74,10 @@ router.post('/events', admin, async (req, res) => {
     throw e;
   }
 });
+
+// Backup copy to the home server: status, and a "copy now" button.
+router.get('/backup-copy', admin, (_req, res) => res.json(mirrorStatus()));
+router.post('/backup-copy/run', admin, async (_req, res) => res.json(await runMirror()));
 
 router.get('/events/:id', staffOrAdmin, async (req, res) => {
   const id = eventParam(req);

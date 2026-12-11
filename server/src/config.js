@@ -18,6 +18,10 @@ const Env = z.object({
   TRUST_PROXY: z.coerce.number().int().default(0),
   LOG_LEVEL: z.string().default('info'),
   WEB_DIST: z.string().default(path.resolve('../web/dist')),
+  // Optional backup copy to another database (backup only, never read by the app).
+  BACKUP_DB_CLIENT: z.enum(['mysql2', 'pg']).default('mysql2'),
+  BACKUP_DB_URL: z.string().default(''),
+  BACKUP_EVERY_MIN: z.coerce.number().default(5),
 });
 
 const parsed = Env.parse(process.env);

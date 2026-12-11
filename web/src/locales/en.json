@@ -303,7 +303,13 @@
     "export": "Download results (CSV)",
     "password": "Change password",
     "current": "Current password",
-    "next": "New password (8+ characters)"
+    "next": "New password (8+ characters)",
+    "backupCopy": "Backup copy on the home server",
+    "backupOff": "Off. Add BACKUP_DB_URL to .env and restart.",
+    "backupLast": "Last good copy",
+    "backupRows": "{n} rows",
+    "backupFailing": "The last try failed; it retries by itself. Live scoring is not affected.",
+    "backupNow": "Copy now"
   },
   "referee": {
     "title": "Match {n} · Your card",

@@ -1,5 +1,6 @@
 // The one place that sends to screens. Set up by realtime/index.js; a no-op in plain HTTP tests.
 import { getKnex } from '../db/knex.js';
+import { requestMirror } from '../services/mirror.js';
 import { eventView, loadMatchState, toPublicState } from '../services/matchState.js';
 
 let io = null;
@@ -51,6 +52,7 @@ export async function broadcastMatchById(matchId, opts) {
 
 // Leaderboard screens refetch when a match finishes or the day is reset.
 export async function sendLeaderboardChanged(eventId) {
+  requestMirror();
   if (!io) return;
   io.to(`event:${eventId}:staff`).to(`event:${eventId}:public`).emit('leaderboard:changed', { eventId });
 }

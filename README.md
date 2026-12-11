@@ -68,6 +68,29 @@ backs up whatever the volume held before, and never writes to the source folder.
 The OBS overlay links and the OBS bridge keep working: they only need the address and port.
 `docker compose down -v` deletes the volume (all data): don't use `-v` unless you mean it.
 
+## Backup copy on the home server (MariaDB / MySQL)
+
+The scoreboard's own SQLite stays the main database. Optionally it also copies everything to a
+MariaDB/MySQL database (for example on a home server) every `BACKUP_EVERY_MIN` minutes and about
+10 seconds after each match finishes or a day is reset. The copy is backup only: the app never
+reads from it, and if the home server is slow or offline, live scoring carries on and the copy
+retries by itself.
+
+1. On the home server, make an empty database and a user just for this:
+   ```sql
+   CREATE DATABASE scoreboard_backup CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'sb_backup'@'%' IDENTIFIED BY 'a-long-password';
+   GRANT ALL ON scoreboard_backup.* TO 'sb_backup'@'%';
+   ```
+2. In `.env`: `BACKUP_DB_URL=mysql://sb_backup:a-long-password@HOME-SERVER:3306/scoreboard_backup`
+   (special characters in the password must be URL-encoded), then restart the scoreboard.
+3. Admin → Settings shows the last good copy, any error, and a "Copy now" button.
+
+Tables are created by themselves as `sb_teams`, `sb_matches`, `sb_score_cells`, `sb_score_events`,
+`sb_leaderboard_days`, ... with the same columns; each copy replaces the previous one in a single
+transaction, and `sb_backup_runs` logs every copy. Password hashes and link secrets are not copied.
+Logos are files: keep them with the regular file backup.
+
 ## Tests
 
 ```bash
