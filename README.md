@@ -100,19 +100,18 @@ Durable Object (`worker/`), which keeps the latest snapshot, logos, and fans liv
 WebSockets (hibernation API, free plan). The mirror is read-only: it has no admin pages and no
 login, and only accepts pushes signed with `PUSH_SECRET`. If it is down, scoring is not affected.
 
-One-time setup (Cloudflare dashboard and GitHub):
+One-time setup (Cloudflare dashboard; deploys run through Cloudflare Workers Builds):
 1. Cloudflare → `swe.com.ly` → DNS → Add record: type `AAAA`, name `score`, IPv6 `100::`,
    Proxy status **Proxied** (orange cloud).
-2. Cloudflare → My Profile → API Tokens → Create Token → Custom: permissions
-   *Account · Workers Scripts · Edit* and *Zone · Workers Routes · Edit*, account = yours,
-   zone = `swe.com.ly`. Copy the token.
-3. Copy the Account ID (Cloudflare → Workers & Pages → right side, or the dashboard URL).
-4. Make a push secret: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
-5. GitHub → repository → Settings → Secrets and variables → Actions → New repository secret:
-   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `MIRROR_PUSH_SECRET` (the secret from step 4).
-6. Merge to `main` (or Actions → "Deploy public mirror" → Run workflow). The workflow builds the
-   viewer pages, deploys the Worker, sets `PUSH_SECRET` and the `score.swe.com.ly/*` route.
-7. On the event server, in `.env`: `MIRROR_URL=https://score.swe.com.ly` and
+2. Workers & Pages → `scoreboard` → Settings → Build (the Git link to this repo):
+   *Root directory* `worker`, *Build command* `npm run build`, *Deploy command* `npx wrangler deploy`,
+   production branch `main`. (The build installs the repo, builds the viewer pages into
+   `worker/public`, then deploys the Worker, its Durable Object and the `score.swe.com.ly/*` route.)
+3. Make a push secret: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+   Workers & Pages → `scoreboard` → Settings → Variables and Secrets → Add → type **Secret**,
+   name `PUSH_SECRET`, value = that secret. It stays across deploys.
+4. Merge to `main`; Workers Builds deploys it (the "Workers Builds: scoreboard" check turns green).
+5. On the event server, in `.env`: `MIRROR_URL=https://score.swe.com.ly` and
    `MIRROR_SECRET=<the same secret>`, then restart. The log says `Public mirror on`.
 
 Viewer links on the mirror: `https://score.swe.com.ly/live/<slug>`, `/overlay/<slug>`,

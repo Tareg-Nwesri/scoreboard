@@ -1,9 +1,9 @@
 {
-  "name": "score-dashboard",
+  "name": "scoreboard-worker",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run build:mirror --prefix ../web",
+    "build": "cd .. && npm ci && npm run build:mirror -w web",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },

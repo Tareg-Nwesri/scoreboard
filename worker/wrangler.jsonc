@@ -2,7 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // Public, read-only mirror of the scoreboard (live page, overlays, leaderboard).
   // The Node app pushes to /api/push with a Bearer secret; viewers connect to /ws.
-  "name": "score-dashboard",
+  // Same name as the Worker connected in Cloudflare (Workers Builds, root directory "worker").
+  "name": "scoreboard",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
