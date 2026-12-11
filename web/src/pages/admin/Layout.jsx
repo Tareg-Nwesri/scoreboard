@@ -1,10 +1,11 @@
 // Admin frame: top bar with the event name and sections, the chosen event, one admin socket.
 import { useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { get, post } from '../../lib/api.js';
 import { useI18n } from '../../i18n.js';
 import { useSocket } from '../../hooks/useSocket.js';
 import ConnectionBadge from '../../components/ConnectionBadge.jsx';
+import { useNarrow } from '../../hooks/useNarrow.js';
 
 export default function Layout() {
   const { t, lang, setLang } = useI18n();
@@ -14,6 +15,21 @@ export default function Layout() {
   const [eventId, setEventIdState] = useState(() => Number(localStorage.getItem('sb.eventId')) || null);
   const [event, setEvent] = useState(null);
   const { socket, status } = useSocket({ as: 'admin' }, ready);
+  // Phones: the sections live in a drawer behind a menu button.
+  const narrow = useNarrow();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = useLocation().pathname.replace(/(.)\/+$/, '$1');
+  useEffect(() => setMenuOpen(false), [pathname, narrow]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     get('/auth/me')
@@ -75,20 +91,53 @@ export default function Layout() {
     ['/admin', 'nav.live', true], ['/admin/matches', 'nav.matches'], ['/admin/teams', 'nav.teams'], ['/admin/criteria', 'nav.criteria'],
     ['/admin/referees', 'nav.referees'], ['/admin/board', 'nav.board'], ['/admin/history', 'nav.history'], ['/admin/settings', 'nav.settings'], ['/admin/events', 'nav.events'],
   ];
+  const current = links.find(([to, , end]) => (end ? pathname === to : pathname.startsWith(to)));
+  const navList = (
+    <nav id="adm-nav" aria-label={t('app.title')} className="adm-nav">
+      {links.map(([to, key, end]) => (
+        <NavLink key={to} to={to} end={end} className="adm-link">{t(key)}</NavLink>
+      ))}
+    </nav>
+  );
+  const tools = (
+    <div className="adm-tools">
+      <ConnectionBadge status={status} />
+      <button type="button" className="adm-tool" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} lang={lang === 'ar' ? 'en' : 'ar'} style={{ border: '1px solid #3a3f47' }}>{t('app.switchLang')}</button>
+      <button type="button" className="adm-tool" onClick={logout}>{t('nav.logout')}</button>
+    </div>
+  );
   return (
     <div style={{ minBlockSize: '100vh', background: 'var(--bg)' }}>
-      <div style={{ background: 'var(--ink)', color: '#fff', padding: '0 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 20, minBlockSize: 56 }}>
-        <span className="h" style={{ fontSize: 19 }}><bdi>{event?.name ?? t('app.title')}</bdi></span>
-        <nav aria-label={t('app.title')} style={{ display: 'flex', flexWrap: 'wrap', gap: 2, flex: 1 }}>
-          {links.map(([to, key, end]) => (
-            <NavLink key={to} to={to} end={end} style={({ isActive }) => ({ color: isActive ? '#fff' : 'var(--muted-2)', textDecoration: 'none', padding: '16px 10px', display: 'block', fontWeight: isActive ? 600 : 400, borderBlockEnd: isActive ? '3px solid var(--red)' : '3px solid transparent' })}>{t(key)}</NavLink>
-          ))}
-        </nav>
-        <ConnectionBadge status={status} />
-        <button type="button" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} lang={lang === 'ar' ? 'en' : 'ar'} style={{ background: 'transparent', color: 'var(--muted-2)', border: '1px solid #3a3f47', minBlockSize: 34, fontSize: 14, fontWeight: 400 }}>{t('app.switchLang')}</button>
-        <button type="button" onClick={logout} style={{ background: 'transparent', color: 'var(--muted-2)', border: 0, minBlockSize: 34, fontSize: 14, fontWeight: 400 }}>{t('nav.logout')}</button>
-      </div>
-      <div style={{ maxInlineSize: 1240, marginInline: 'auto', padding: 20 }}>
+      <header className="adm-top">
+        <span className="h adm-brand"><bdi>{event?.name ?? t('app.title')}</bdi></span>
+        {narrow ? (
+          <>
+            {current && <span className="adm-current">{t(current[1])}</span>}
+            <span className={`adm-dot adm-dot-${status}`} aria-hidden="true" />
+            <button type="button" className="adm-menu-btn" aria-expanded={menuOpen} aria-controls="adm-drawer" aria-label={t('nav.menu')} onClick={() => setMenuOpen(true)}>
+              <span aria-hidden="true" className="adm-burger"><i /><i /><i /></span>
+            </button>
+          </>
+        ) : (
+          <>
+            {navList}
+            {tools}
+          </>
+        )}
+      </header>
+      {narrow && menuOpen && (
+        <div className="adm-scrim" onClick={() => setMenuOpen(false)}>
+          <div id="adm-drawer" role="dialog" aria-modal="true" aria-label={t('nav.menu')} className="adm-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="adm-drawer-head">
+              <span className="h adm-brand"><bdi>{event?.name ?? t('app.title')}</bdi></span>
+              <button type="button" className="adm-close" aria-label={t('nav.closeMenu')} onClick={() => setMenuOpen(false)} autoFocus>✕</button>
+            </div>
+            {navList}
+            {tools}
+          </div>
+        </div>
+      )}
+      <div className="adm-body">
         <Outlet context={{ event, eventId, events, setEventId, reloadEvent, reloadEvents, socket, status, role: 'admin' }} />
       </div>
     </div>

@@ -189,8 +189,8 @@ function Live({ event, socket, role, reloadEvent }) {
         )}
 
         {state && (
-          <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-            <Clock timer={state.timer} offset={state._offset} digits={d} style={{ fontSize: 56, lineHeight: 1, marginInlineEnd: 8 }} warnColor="var(--red)" />
+          <section className="card live-timer" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <Clock className="live-clock" timer={state.timer} offset={state._offset} digits={d} style={{ fontSize: 56, lineHeight: 1, marginInlineEnd: 8 }} warnColor="var(--red)" />
             {state.status === 'running' ? (
               <button type="button" onClick={() => act('timer:pause')} style={{ border: 0, background: 'var(--muted)', color: '#fff', minInlineSize: 120 }}>{t('live.pause')}</button>
             ) : (
@@ -200,7 +200,7 @@ function Live({ event, socket, role, reloadEvent }) {
             <button type="button" className="btn-ghost" disabled={!['on_screen', 'paused', 'running'].includes(state.status)} onClick={() => act('timer:adjust', { deltaMs: 10000 })}>{t('live.plus10')}</button>
             <button type="button" className="btn-ghost" disabled={!['on_screen', 'paused'].includes(state.status)} onClick={() => act('timer:reset')}>{t('live.resetTo', { time: formatClock(state.timer?.lengthMs ?? 0, d) })}</button>
             <button type="button" className="btn-ghost" disabled={!['running', 'paused'].includes(state.status)} onClick={() => act('match:end')}>{t('live.end')}</button>
-            <span className="small muted" style={{ marginInlineStart: 'auto' }}>{t('live.spaceHint')}</span>
+            <span className="small muted live-hint" style={{ marginInlineStart: 'auto' }}>{t('live.spaceHint')}</span>
           </section>
         )}
 
@@ -270,10 +270,10 @@ function MiniBoard({ board, th, d, lang, dim }) {
   const rtl = lang === 'ar';
   const total = (tm) => formatNumber(tm.total ?? tm.cardsWon, d);
   return (
-    <div style={{ display: 'flex', blockSize: 76, opacity: dim ? 0.3 : 1 }}>
-      <div className="h" style={{ flex: 1, background: th.a, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingInlineEnd: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamA.name}</bdi></div>
-      <div className="num" style={{ inlineSize: 200, background: th.c, color: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', textAlign: 'center', fontSize: 42 }}><span>{total(board.teamA)}</span><span>{total(board.teamB)}</span></div>
-      <div className="h" style={{ flex: 1, background: th.b, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', paddingInlineStart: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamB.name}</bdi></div>
+    <div className="mini-board" style={{ display: 'flex', blockSize: 76, opacity: dim ? 0.3 : 1 }}>
+      <div className="h mini-team" style={{ flex: 1, background: th.a, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingInlineEnd: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamA.name}</bdi></div>
+      <div className="num mini-score" style={{ inlineSize: 200, background: th.c, color: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', textAlign: 'center', fontSize: 42 }}><span>{total(board.teamA)}</span><span>{total(board.teamB)}</span></div>
+      <div className="h mini-team" style={{ flex: 1, background: th.b, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', paddingInlineStart: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamB.name}</bdi></div>
     </div>
   );
 }
@@ -284,7 +284,7 @@ function CardsTable({ state, online, isAdmin, d, th, onCorrect }) {
   const line = (card, teamId) => {
     const vals = crit.map((c) => state.cells.find((x) => x.card === card && x.teamId === teamId && (x.criterionId ?? 0) === (c.id ?? 0))?.points ?? 0);
     const sum = vals.reduce((a, b) => a + b, 0);
-    return vals.length > 1 ? `${vals.map((v) => formatNumber(v, d)).join(' / ')} = ${formatNumber(sum, d)}` : formatNumber(sum, d);
+    return vals.length > 1 ? <><span className="crit-break">{`${vals.map((v) => formatNumber(v, d)).join(' / ')} = `}</span>{formatNumber(sum, d)}</> : formatNumber(sum, d);
   };
   const critNames = crit.map((c) => c.name).join(' / ');
   return (
@@ -295,8 +295,8 @@ function CardsTable({ state, online, isAdmin, d, th, onCorrect }) {
           <thead>
             <tr>
               <th>{t('live.referee')}</th>
-              <th style={{ color: 'var(--red-ink)' }}><bdi>{state.teamA.name}</bdi>{crit.length > 1 && <> · {critNames}</>}</th>
-              <th style={{ color: 'var(--blue-ink)' }}><bdi>{state.teamB.name}</bdi>{crit.length > 1 && <> · {critNames}</>}</th>
+              <th style={{ color: 'var(--red-ink)' }}><bdi>{state.teamA.name}</bdi>{crit.length > 1 && <span className="crit-break"> · {critNames}</span>}</th>
+              <th style={{ color: 'var(--blue-ink)' }}><bdi>{state.teamB.name}</bdi>{crit.length > 1 && <span className="crit-break"> · {critNames}</span>}</th>
               <th />
               {isAdmin && <th />}
             </tr>
@@ -312,7 +312,7 @@ function CardsTable({ state, online, isAdmin, d, th, onCorrect }) {
                   <td style={{ fontWeight: 600 }}><bdi>{c.card === 'shared' ? t('live.shared') : c.name}</bdi>{c.staffId === state.headRefereeId && state.scorerMode === 'single' ? ' ★' : ''}</td>
                   <td dir="ltr" style={{ textAlign: 'end' }}>{line(c.card, state.teamA.id)}</td>
                   <td dir="ltr" style={{ textAlign: 'end' }}>{line(c.card, state.teamB.id)}</td>
-                  <td style={{ color: !isOnline ? 'var(--red-ink)' : touched ? 'var(--ok)' : 'var(--muted)', fontSize: 14 }}>{!isOnline ? t('live.offline') : !touched ? t('live.notTouched') : state.scorerMode === 'separate' && missing ? t('live.missing', { n: missing }) : state.scorerMode === 'separate' ? t('live.complete') : t('live.scoring')}</td>
+                  <td className="cell-nowrap" style={{ color: !isOnline ? 'var(--red-ink)' : touched ? 'var(--ok)' : 'var(--muted)', fontSize: 14 }}>{!isOnline ? t('live.offline') : !touched ? t('live.notTouched') : state.scorerMode === 'separate' && missing ? t('live.missing', { n: missing }) : state.scorerMode === 'separate' ? t('live.complete') : t('live.scoring')}</td>
                   {isAdmin && <td><button type="button" className="btn-ghost btn-sm" disabled={['scheduled', 'on_screen', 'ko_pending', 'cancelled'].includes(state.status)} onClick={() => onCorrect({ card: c.card })}>{t('live.correct')}</button></td>}
                 </tr>
               );

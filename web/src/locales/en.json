@@ -51,6 +51,8 @@
     "draw": "Draw"
   },
   "nav": {
+    "menu": "Menu",
+    "closeMenu": "Close menu",
     "board": "Leaderboard",
     "live": "Live",
     "matches": "Matches",

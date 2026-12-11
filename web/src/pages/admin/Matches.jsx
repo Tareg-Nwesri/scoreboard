@@ -74,17 +74,17 @@ export default function Matches() {
       <section className="card scroll-x" style={{ padding: 0 }}>
         {shown.length === 0 && <div className="muted" style={{ padding: 16 }}>{t('matches.empty')}</div>}
         {shown.length > 0 && (
-          <table className="tbl">
+          <table className="tbl tbl-stack">
             <thead><tr><th>{t('matches.order')}</th><th>{t('matches.round')}</th><th>{t('matches.teams')}</th><th>{t('matches.status')}</th><th>{t('matches.result')}</th><th /></tr></thead>
             <tbody>
               {shown.map((m) => (
                 <tr key={m.id} style={{ opacity: m.status === 'cancelled' ? 0.45 : 1 }}>
                   <td className="code">{t('public.matchCode', { n: formatNumber(m.orderNo, event.digits) })}</td>
                   <td><bdi>{m.roundLabel}</bdi></td>
-                  <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{teamCell(m.teamAId, 'var(--red)')} <span className="muted" style={{ marginInline: 6, fontWeight: 400 }}>{t('app.vs')}</span> {teamCell(m.teamBId, 'var(--blue)')}</td>
+                  <td className="cell-wide" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{teamCell(m.teamAId, 'var(--red)')} <span className="muted" style={{ marginInline: 6, fontWeight: 400 }}>{t('app.vs')}</span> {teamCell(m.teamBId, 'var(--blue)')}</td>
                   <td><span className={`pill ${LIVE.includes(m.status) ? 'pill-live' : ''}`}>{t(`status.${m.status}`)}</span></td>
-                  <td className="small" style={{ fontWeight: 600 }}>{m.status === 'finished' ? (m.winnerTeamId ? <><bdi>{name(m.winnerTeamId)}</bdi> · {t(`win.${m.winMethod}`)}</> : t('win.draw')) : '—'}</td>
-                  <td style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
+                  <td className={`small${m.status === 'finished' ? '' : ' cell-empty'}`} style={{ fontWeight: 600 }}>{m.status === 'finished' ? (m.winnerTeamId ? <><bdi>{name(m.winnerTeamId)}</bdi> · {t(`win.${m.winMethod}`)}</> : t('win.draw')) : '—'}</td>
+                  <td className="cell-actions" style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
                     {LIVE.includes(m.status) && <Link to="/admin" className="btn btn-sm" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', minBlockSize: 36 }}>{t('matches.openLive')}</Link>}
                     {m.status === 'scheduled' && <button type="button" className="btn btn-sm" onClick={() => action('match:show', m)}>{t('matches.show')}</button>}{' '}
                     {['scheduled', 'on_screen'].includes(m.status) && <button type="button" className="btn-ghost btn-sm" onClick={() => confirm(t('matches.cancel') + '?') && action('match:cancel', m)}>{t('matches.cancel')}</button>}{' '}
