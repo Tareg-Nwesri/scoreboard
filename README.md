@@ -91,6 +91,34 @@ Tables are created by themselves as `sb_teams`, `sb_matches`, `sb_score_cells`, 
 transaction, and `sb_backup_runs` logs every copy. Password hashes and link secrets are not copied.
 Logos are files: keep them with the regular file backup.
 
+## Public mirror on Cloudflare (score.swe.com.ly)
+
+Viewers (public page, OBS overlays, leaderboard) can be served from Cloudflare so a crowd of phones
+never touches the event server. This server stays the only source of truth: admin, referees,
+the database and the locking all stay here. It pushes what public screens may see to a Worker +
+Durable Object (`worker/`), which keeps the latest snapshot, logos, and fans live updates out over
+WebSockets (hibernation API, free plan). The mirror is read-only: it has no admin pages and no
+login, and only accepts pushes signed with `PUSH_SECRET`. If it is down, scoring is not affected.
+
+One-time setup (Cloudflare dashboard; deploys run through Cloudflare Workers Builds):
+1. Cloudflare → `swe.com.ly` → DNS → Add record: type `AAAA`, name `score`, IPv6 `100::`,
+   Proxy status **Proxied** (orange cloud).
+2. Workers & Pages → `scoreboard` → Settings → Build (the Git link to this repo):
+   *Root directory* `worker`, *Build command* `npm run build`, *Deploy command* `npx wrangler deploy`,
+   production branch `main`. (The build installs the repo, builds the viewer pages into
+   `worker/public`, then deploys the Worker, its Durable Object and the `score.swe.com.ly/*` route.)
+3. Make a push secret: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+   Workers & Pages → `scoreboard` → Settings → Variables and Secrets → Add → type **Secret**,
+   name `PUSH_SECRET`, value = that secret. It stays across deploys.
+4. Merge to `main`; Workers Builds deploys it (the "Workers Builds: scoreboard" check turns green).
+5. On the event server, in `.env`: `MIRROR_URL=https://score.swe.com.ly` and
+   `MIRROR_SECRET=<the same secret>`, then restart. The log says `Public mirror on`.
+
+Viewer links on the mirror: `https://score.swe.com.ly/live/<slug>`, `/overlay/<slug>`,
+`/overlay/<slug>/board`, `/board/<slug>`, `/embed/<slug>`. Referee and admin links stay on the
+event server. Test locally: `cd worker && npm install && npm run build && npx wrangler dev`
+(put `PUSH_SECRET=...` in `worker/.dev.vars`, and point `MIRROR_URL` at http://127.0.0.1:8787).
+
 ## Tests
 
 ```bash
