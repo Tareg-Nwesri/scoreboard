@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>DRB 2026 sponsors carousel</title>
+<!--
+  Break-screen carousel for OBS: a Browser Source (Local file = this file, 1920 x 1080).
+  Transparent background; the cards scroll endlessly, side by side.
+  URL options (add after the file name in OBS, e.g. index.html?speed=90&dir=ltr):
+    speed   pixels per second (default 70)
+    dir     rtl = cards move to the right (default, Arabic reading), ltr = move to the left
+    bottom  distance from the bottom edge in px (default 90)
+  To change the cards, edit ITEMS below (title + logo file in this folder).
+-->
+<style>
+  @font-face { font-family: 'Cairo'; font-weight: 800; src: url('fonts/cairo-arabic-800.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+  @font-face { font-family: 'Cairo'; font-weight: 800; src: url('fonts/cairo-latin-800.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+  :root { --accent: #f7931e; --card-h: 250px; --gap: 40px; }
+  html, body { margin: 0; background: transparent; overflow: hidden; inline-size: 1920px; block-size: 1080px; }
+  .band {
+    position: absolute; inset-inline: 0; inset-block-end: var(--bottom, 90px); block-size: var(--card-h);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+  .track { position: absolute; inset-block: 0; inset-inline-start: 0; display: flex; gap: var(--gap); direction: ltr; will-change: transform; }
+  .card {
+    flex: none; block-size: var(--card-h); min-inline-size: 460px; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    padding: 20px 46px 26px;
+    background: linear-gradient(180deg, rgba(18, 20, 26, .88), rgba(8, 9, 12, .92));
+    border-block-start: 6px solid var(--accent);
+    clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 100%, 0 100%);
+  }
+  .title {
+    font: 800 34px/1.2 'Cairo', 'Segoe UI', Tahoma, sans-serif; color: var(--accent); direction: rtl; white-space: nowrap;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  }
+  .logo { block-size: 140px; max-inline-size: 460px; object-fit: contain; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+  .logo.boxed { block-size: 128px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="band"><div class="track" id="track"></div></div>
+<script>
+  // Edit here: title above the logo, logo file in this folder. Order = order on screen.
+  const ITEMS = [
+    { title: 'بطولة', logo: 'drb.png' },
+    { title: 'منسق البطولة', logo: 'digital-robotics.png', boxed: true },
+    { title: 'الراعي الرسمي', logo: 'waha.png' },
+    { title: 'في معرض', logo: 'taqnya.png' },
+  ];
+
+  const q = new URLSearchParams(location.search);
+  const speed = Math.max(10, Number(q.get('speed')) || 70); // px per second
+  const toRight = (q.get('dir') || 'rtl') !== 'ltr';
+  if (q.get('bottom')) document.documentElement.style.setProperty('--bottom', `${Number(q.get('bottom'))}px`);
+
+  const track = document.getElementById('track');
+  const gap = 40;
+  // Moving right, the eye reads right-to-left: lay the set out reversed so it reads in ITEMS order.
+  const ordered = toRight ? [...ITEMS].reverse() : ITEMS;
+  const makeSet = () => ordered.map((it) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="title"></div><img class="logo${it.boxed ? ' boxed' : ''}" alt="">`;
+    card.querySelector('.title').textContent = it.title;
+    card.querySelector('img').src = it.logo;
+    return card;
+  });
+
+  // Fill the track with copies of the set until it covers the screen twice: then shifting it by
+  // exactly one set width loops without a visible jump.
+  async function build() {
+    track.replaceChildren(...makeSet());
+    await Promise.all([...track.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+    await document.fonts.ready;
+    const setWidth = track.scrollWidth + gap; // one set incl. the gap to the next set
+    const copies = Math.ceil((1920 * 2) / setWidth) + 1;
+    for (let i = 1; i < copies; i++) track.append(...makeSet());
+    await Promise.all([...track.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+    run(setWidth);
+  }
+
+  // requestAnimationFrame with real elapsed time: smooth at any OBS frame rate, never drifts.
+  function run(setWidth) {
+    let start = null;
+    const frame = (t) => {
+      if (start === null) start = t;
+      const d = (((t - start) / 1000) * speed) % setWidth;
+      const x = toRight ? d - setWidth : -d;
+      track.style.transform = `translate3d(${x}px,0,0)`;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  build();
+</script>
+</body>
+</html>
