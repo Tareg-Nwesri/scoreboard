@@ -16,7 +16,7 @@ import OBSWebSocket from 'obs-websocket-js/json';
 import { io } from 'socket.io-client';
 import { decide, isNewer, allowed, START, END, FINISH } from './decide.js';
 import { ClipStore, mmss } from './clips.js';
-import { playReel } from './reel.js';
+import { playReel, fillClip } from './reel.js';
 import { startPanel } from './panel.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -62,6 +62,11 @@ async function connectObs() {
       log('OBS connected');
       await ensureBuffer();
       await hideBadge();
+      try {
+        await fillClip(obs, R.scene, R.clipInput);
+      } catch (e) {
+        log(`could not size "${R.clipInput}" in "${R.scene}": ${e.message}`);
+      }
       st.auto = await autoOn();
       refresh();
       return;
