@@ -159,8 +159,8 @@ export default function Overlay() {
 
   const onZero = useCallback(() => buzz(), []);
   const seqStep = useFinishSequence(finishedKey, obsActive);
-  // 'Remove from screen' (layout hidden) wins over a fixed ?layout= link, so every source clears.
-  const wantLayout = !live || live.event.overlayLayout === 'hidden' ? 'hidden' : (fixedLayout ?? live.event.overlayLayout ?? 'full');
+  // Off (or an old 'hidden' layout) wins over a fixed ?layout= link, so every source clears.
+  const wantLayout = !live || live.event.overlayLayout === 'hidden' || live.event.fullView === 'off' ? 'hidden' : (fixedLayout ?? live.event.overlayLayout ?? 'full');
   const fullMode = live?.event.fullView ?? 'auto';
   // What the full screen shows: 'match' (face-off board, incl. referee check and final points),
   // 'winner', or 'board' (leaderboard).
