@@ -52,6 +52,9 @@ export const CriterionInput = z
   })
   .refine((c) => c.minPoints < c.maxPoints, { path: ['maxPoints'] });
 
+export const DrawPool = z.object({ teamIds: z.array(id).min(2).max(200) });
+export const DrawSave = z.object({ roundLabel: z.string().trim().max(40).nullable().optional() });
+
 export const StaffInput = z.object({
   name: z.string().trim().min(1).max(60),
   role: z.enum(['referee', 'operator']).default('referee'),

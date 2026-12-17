@@ -62,7 +62,8 @@
     "history": "History",
     "settings": "Settings",
     "events": "Events",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "draw": "Draw"
   },
   "login": {
     "title": "Admin sign in",
@@ -503,5 +504,32 @@
     "nextRun": "For the next fight, open \"Run fight\".",
     "nextHere": "Pick the two teams for the next fight below.",
     "needsYou": "Needs your decision"
+  },
+  "draw": {
+    "title": "Draw",
+    "wheel": "Draw wheel",
+    "hub": "DRAW",
+    "spin": "Spin the wheel",
+    "undo": "Undo last draw",
+    "turning": "Spinning…",
+    "onWheel": "{n} teams on the wheel",
+    "emptyWheel": "The wheel is empty. Pick the teams, then tap \"Put on the wheel\".",
+    "gotRed": "{team} · red",
+    "gotBlue": "{team} · blue",
+    "step1": "Step 1: teams on the wheel",
+    "all": "All",
+    "none": "None",
+    "chosen": "{n} chosen",
+    "fill": "Put on the wheel (new draw)",
+    "fillNote": "A new draw clears pairs that were not saved.",
+    "step2": "Step 2: who fights who",
+    "noPairs": "No teams drawn yet.",
+    "waiting": "Waiting for an opponent",
+    "step3": "Step 3: save as fights",
+    "save": "Save {n} fights",
+    "saveNote": "Added to the match list in order. First of each pair is red, second blue.",
+    "saved": "{n} fights added to the matches.",
+    "obs": "Draw in OBS",
+    "obsHelp": "Add an OBS browser source with this link (1920×1080). It spins along with your wheel here."
   }
 }

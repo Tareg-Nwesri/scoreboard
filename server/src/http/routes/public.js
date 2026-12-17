@@ -4,6 +4,7 @@ import { AppError } from '../errors.js';
 import { eventView, loadMatchState, toPublicState, teamView } from '../../services/matchState.js';
 import { matchTotals, cardsOf } from '../../services/totals.js';
 import { leaderboard } from '../../services/leaderboard.js';
+import { drawView } from '../../services/draw.js';
 
 const router = Router();
 const started = Date.now();
@@ -39,6 +40,14 @@ export async function livePayload(slug) {
     serverNow: Date.now(),
   };
 }
+
+router.get('/live/:slug/draw', async (req, res) => {
+  const e = await getKnex()('events').where({ slug: req.params.slug }).first();
+  if (!e) throw new AppError('NOT_FOUND');
+  const ev = eventView(e);
+  res.set('Cache-Control', 'no-store');
+  res.json({ event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme }, draw: await drawView(e.id) });
+});
 
 router.get('/live/:slug', async (req, res) => {
   res.set('Cache-Control', 'no-store');

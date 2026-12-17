@@ -13,6 +13,8 @@ import { leaderboard, resetDay } from '../../services/leaderboard.js';
 import { planImport, applyImport, summarize } from '../../services/teamImport.js';
 import { sendLeaderboardChanged } from '../../realtime/bus.js';
 import { mirrorStatus, runMirror } from '../../services/mirror.js';
+import * as draw from '../../services/draw.js';
+import { sendDraw } from '../../realtime/bus.js';
 
 const router = Router();
 const admin = requireRole('admin');
@@ -416,6 +418,40 @@ router.get('/events/:id/results.csv', admin, async (req, res) => {
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="results-${id}.csv"`);
   res.send('﻿' + csv);
+});
+
+// ---- spin-wheel draw (admin, operator and referees who run fights)
+router.get('/events/:id/draw', staffOrAdmin, async (req, res) => {
+  res.json(await draw.drawView(eventParam(req)));
+});
+
+router.put('/events/:id/draw', staffOrAdmin, async (req, res) => {
+  const id = eventParam(req);
+  const { teamIds } = S.DrawPool.parse(req.body);
+  const view = await draw.setPool(id, teamIds);
+  sendDraw(view);
+  res.json(view);
+});
+
+router.post('/events/:id/draw/spin', staffOrAdmin, async (req, res) => {
+  const view = await draw.spin(eventParam(req));
+  sendDraw(view);
+  res.json(view);
+});
+
+router.post('/events/:id/draw/undo', staffOrAdmin, async (req, res) => {
+  const view = await draw.undo(eventParam(req));
+  sendDraw(view);
+  res.json(view);
+});
+
+router.post('/events/:id/draw/matches', staffOrAdmin, async (req, res) => {
+  const id = eventParam(req);
+  const { roundLabel } = S.DrawSave.parse(req.body ?? {});
+  const { created, view } = await draw.saveAsMatches(id, roundLabel);
+  sendDraw(view);
+  await sendEventState(id);
+  res.status(201).json({ created, draw: view });
 });
 
 export default router;

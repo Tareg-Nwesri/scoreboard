@@ -61,6 +61,12 @@ export async function broadcastMatchById(matchId, opts) {
   return broadcastMatch(await loadMatchState(getKnex(), matchId), opts);
 }
 
+// Spin-wheel draw: admin, staff screens and the OBS draw page all animate the same spin.
+export function sendDraw(view) {
+  if (!io || !view) return;
+  io.to(`event:${view.eventId}:staff`).to(`event:${view.eventId}:public`).emit('draw:state', view);
+}
+
 // Leaderboard screens refetch when a match finishes or the day is reset.
 export async function sendLeaderboardChanged(eventId) {
   requestMirror();
