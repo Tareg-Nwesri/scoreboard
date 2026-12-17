@@ -251,7 +251,9 @@
     "enable": "Turn on",
     "online": "Online",
     "offline": "Offline",
-    "language": "Screen language"
+    "language": "Screen language",
+    "canRun": "Runs fights",
+    "canRunHint": "Picks the teams, creates the fight, runs the clock and decides KO and winner from their phone."
   },
   "history": {
     "title": "Match history",
@@ -332,7 +334,11 @@
     "notScoring": "You are not the scoring referee in this match. View only.",
     "finished": "The match is over.",
     "linkWorking": "Opening the link…",
-    "notSet": "Not set yet"
+    "notSet": "Not set yet",
+    "tab": {
+      "score": "Scoring",
+      "run": "Run fight"
+    }
   },
   "public": {
     "live": "Live",
@@ -446,5 +452,15 @@
     "BUSY": "The server is busy.",
     "TIMEOUT": "No answer from the server.",
     "INTERNAL": "Something went wrong, try again."
+  },
+  "fight": {
+    "title": "New fight",
+    "teamA": "Team 1 (red)",
+    "teamB": "Team 2 (blue)",
+    "round": "Round (optional)",
+    "pickTeam": "Pick a team",
+    "create": "Create fight and show it",
+    "busy": "Finish the current fight first.",
+    "noMatch": "No fight on screen. Create a new fight or pick one from the next matches."
   }
 }

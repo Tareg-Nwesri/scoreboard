@@ -16,7 +16,7 @@ import { mirrorStatus, runMirror } from '../../services/mirror.js';
 
 const router = Router();
 const admin = requireRole('admin');
-const staffOrAdmin = requireRole('admin', 'operator');
+const staffOrAdmin = requireRole('admin', 'operator', 'runner');
 const now = () => Date.now();
 const k = () => getKnex();
 
@@ -40,7 +40,7 @@ async function getEvent(id) {
 
 const teamView = (t) => ({ id: t.id, eventId: t.event_id, name: t.name, shortName: t.short_name, color: t.color, logoPath: t.logo_path, logoUrl: t.logo_path ? `/uploads/${t.logo_path}` : null, sortOrder: t.sort_order });
 const criterionView = (c) => ({ id: c.id, name: c.name, minPoints: c.min_points, maxPoints: c.max_points, sortOrder: c.sort_order });
-const staffView = (s, online = false) => ({ id: s.id, name: s.name, role: s.role, isHead: bool(s.is_head), isActive: bool(s.is_active), locale: s.locale, lastSeenAt: s.last_seen_at, online });
+const staffView = (s, online = false) => ({ id: s.id, name: s.name, role: s.role, isHead: bool(s.is_head), canRun: bool(s.can_run), isActive: bool(s.is_active), locale: s.locale, lastSeenAt: s.last_seen_at, online });
 const matchRow = (m) => ({ id: m.id, orderNo: m.order_no, roundLabel: m.round_label, teamAId: m.team_a_id, teamBId: m.team_b_id, status: m.status, scorerMode: m.scorer_mode, combineMethod: m.combine_method, timerLengthMs: m.timer_length_ms, headRefereeId: m.head_referee_id, winnerTeamId: m.winner_team_id, winMethod: m.win_method, version: m.version });
 const staffLink = (role, secret) => `${config.PUBLIC_URL.replace(/\/$/, '')}/${role === 'operator' ? 'op' : 'r'}/${secret}`;
 
@@ -277,7 +277,7 @@ router.post('/events/:id/staff', admin, async (req, res) => {
   const b = S.StaffInput.parse(req.body);
   const secret = newSecret();
   const t = now();
-  const [row] = await k()('staff').insert({ event_id: id, name: b.name, role: b.role, is_head: b.isHead, locale: b.locale, token_hash: hashSecret(secret), created_at: t, updated_at: t }).returning('id');
+  const [row] = await k()('staff').insert({ event_id: id, name: b.name, role: b.role, is_head: b.isHead, can_run: b.role === 'referee' && b.canRun, locale: b.locale, token_hash: hashSecret(secret), created_at: t, updated_at: t }).returning('id');
   const s = await k()('staff').where({ id: row.id ?? row }).first();
   res.status(201).json({ ...staffView(s), link: staffLink(s.role, secret) });
 });
@@ -288,6 +288,7 @@ router.put('/events/:id/staff/:staffId', admin, async (req, res) => {
   const row = { updated_at: now() };
   if (b.name !== undefined) row.name = b.name;
   if (b.isHead !== undefined) row.is_head = b.isHead;
+  if (b.canRun !== undefined) row.can_run = b.canRun;
   if (b.isActive !== undefined) row.is_active = b.isActive;
   if (b.locale !== undefined) row.locale = b.locale;
   const n = await k()('staff').where({ id: Number(req.params.staffId), event_id: id }).update(row);

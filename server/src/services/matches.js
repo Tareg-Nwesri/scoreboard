@@ -161,7 +161,7 @@ export async function finish(trx, match, actor, input = {}) {
       ? await trx('staff').whereIn('id', staffIds).where({ is_active: true }).select('id', 'name')
       : [];
     if (active.length) {
-      if (!(input.force && actor.role === 'admin')) {
+      if (!(input.force && (actor.role === 'admin' || actor.role === 'runner'))) {
         throw new AppError('CARDS_INCOMPLETE', { referees: active.map((s) => s.name).join('، ') });
       }
       forced = true;

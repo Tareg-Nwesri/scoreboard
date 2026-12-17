@@ -1,17 +1,19 @@
 // Referee pad (/r/:secret). Phone first: big targets, every tap saved at once, works through drops.
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useI18n } from '../i18n.js';
 import { useSocket } from '../hooks/useSocket.js';
 import { useMatch } from '../hooks/useMatch.js';
 import { useToast } from '../hooks/useToast.js';
 import { sendAction } from '../lib/actions.js';
+import { get } from '../lib/api.js';
 import { openStaffLink } from '../lib/staffLink.js';
 import { formatNumber } from '../lib/format.js';
 import { themeOf } from '../lib/theme.js';
 import Clock from '../components/Clock.jsx';
 import ConnectionBadge, { OfflineBanner } from '../components/ConnectionBadge.jsx';
 import HoldButton from '../components/HoldButton.jsx';
+import LiveControl from './admin/LiveControl.jsx';
 
 export default function Referee() {
   const { secret } = useParams();
@@ -51,6 +53,8 @@ function Pad({ me }) {
   const [koSheet, setKoSheet] = useState(false);
   const [koSent, setKoSent] = useState(false);
   const [toast, showToast] = useToast();
+  const canRun = !!me.staff.canRun;
+  const [view, setView] = useState('score'); // 'score' | 'run' (only for a referee who runs fights)
 
   useEffect(() => {
     if (!socket) return undefined;
@@ -149,9 +153,22 @@ function Pad({ me }) {
       </header>
       <OfflineBanner status={status} />
 
-      {!state && <p style={{ padding: 16 }} className="muted">{t('referee.wait')}</p>}
+      {canRun && (
+        <div role="tablist" style={{ display: 'flex', background: '#fff', borderBlockEnd: '1px solid var(--line-2)' }}>
+          {['score', 'run'].map((v) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
+              className="h" style={{ flex: 1, minBlockSize: 48, border: 0, borderBlockEnd: `3px solid ${view === v ? 'var(--ink)' : 'transparent'}`, background: 'transparent', color: view === v ? 'var(--ink)' : 'var(--muted)', fontSize: 17 }}>
+              {t(`referee.tab.${v}`)}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {state && (
+      {view === 'run' && canRun && <RunPanel me={me} socket={socket} />}
+
+      {view === 'score' && !state && <p style={{ padding: 16 }} className="muted">{t('referee.wait')}</p>}
+
+      {view === 'score' && state && (
         <>
           <div style={{ display: 'flex', blockSize: 84 }} role="group">
             {teams.map((x, i) => {
@@ -241,6 +258,42 @@ function Pad({ me }) {
         </>
       )}
       {toast && <div className="toast" role="alert">{toast}</div>}
+    </div>
+  );
+}
+
+// The fight-running side of the pad: pick teams, put the fight on screen, clock, KO, finish.
+function RunPanel({ me, socket }) {
+  const { t } = useI18n();
+  const [event, setEvent] = useState(null);
+  const [error, setError] = useState(null);
+  const reloadEvent = useCallback(async () => {
+    try {
+      setEvent(await get(`/events/${me.event.id}`));
+      setError(null);
+    } catch (e) {
+      setError(e.code ?? 'INTERNAL');
+    }
+  }, [me.event.id]);
+  useEffect(() => {
+    reloadEvent();
+  }, [reloadEvent]);
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onEvent = (p) => setEvent((cur) => (cur ? { ...cur, ...p.event, teams: p.teams ?? cur.teams } : cur));
+    const onScreen = ({ matchId }) => setEvent((cur) => (cur ? { ...cur, onScreenMatchId: matchId } : cur));
+    socket.on('event:state', onEvent);
+    socket.on('screen:changed', onScreen);
+    return () => {
+      socket.off('event:state', onEvent);
+      socket.off('screen:changed', onScreen);
+    };
+  }, [socket]);
+  if (error) return <p style={{ padding: 16 }} className="err">{t(`errors.${error}`)}</p>;
+  if (!event) return <p style={{ padding: 16 }} className="muted">{t('app.loading')}</p>;
+  return (
+    <div style={{ padding: 12 }}>
+      <LiveControl event={event} socket={socket} role="runner" reloadEvent={reloadEvent} />
     </div>
   );
 }

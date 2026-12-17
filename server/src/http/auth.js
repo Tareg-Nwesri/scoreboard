@@ -13,7 +13,7 @@ export async function staffActor(session, staffId) {
   if (!staffId || !ids.includes(Number(staffId))) return null;
   const s = await getKnex()('staff').where({ id: Number(staffId) }).first();
   if (!s || !bool(s.is_active)) throw new AppError('LINK_INACTIVE');
-  return { role: s.role, id: s.id, eventId: s.event_id, name: s.name, locale: s.locale };
+  return { role: s.role, id: s.id, eventId: s.event_id, name: s.name, locale: s.locale, canRun: s.role === 'referee' && bool(s.can_run) };
 }
 
 export async function actorFromReq(req) {
@@ -30,7 +30,8 @@ export function requireRole(...roles) {
   return async (req, _res, next) => {
     const actor = await actorFromReq(req);
     if (!actor) throw new AppError('UNAUTHENTICATED');
-    if (!roles.includes(actor.role)) throw new AppError('FORBIDDEN');
+    // 'runner' = a referee allowed to run fights from the pad.
+    if (!roles.includes(actor.role) && !(actor.canRun && roles.includes('runner'))) throw new AppError('FORBIDDEN');
     req.actor = actor;
     next();
   };

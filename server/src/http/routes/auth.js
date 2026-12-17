@@ -59,7 +59,7 @@ router.post('/link', async (req, res) => {
     .orderBy('updated_at', 'desc')
     .first();
   res.json({
-    staff: { id: s.id, name: s.name, role: s.role, isHead: bool(s.is_head), locale: s.locale },
+    staff: { id: s.id, name: s.name, role: s.role, isHead: bool(s.is_head), canRun: s.role === 'referee' && bool(s.can_run), locale: s.locale },
     event: eventView(e),
     currentMatchId: e.on_screen_match_id ?? current?.id ?? null,
   });

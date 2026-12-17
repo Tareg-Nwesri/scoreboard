@@ -130,7 +130,7 @@ export async function applyUndo(trx, match, actor, input) {
 }
 
 export async function applyCorrect(trx, match, actor, input) {
-  if (actor.role !== 'admin') throw new AppError('FORBIDDEN');
+  if (actor.role !== 'admin' && actor.role !== 'runner') throw new AppError('FORBIDDEN');
   checkOpen(match, { allowFinished: true });
   checkTeam(match, input.teamId);
   const range = await rangeFor(trx, match, input.criterionId ?? null);

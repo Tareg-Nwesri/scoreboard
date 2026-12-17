@@ -2,7 +2,7 @@
 // The admin uses it at /admin; the operator gets the same page at /op (no setup menus).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { get, put } from '../../lib/api.js';
+import { get, post, put } from '../../lib/api.js';
 import { sendAction } from '../../lib/actions.js';
 import { useMatch } from '../../hooks/useMatch.js';
 import { useToast } from '../../hooks/useToast.js';
@@ -31,6 +31,9 @@ function Live({ event, socket, role, reloadEvent, dock }) {
   const [needForce, setNeedForce] = useState(null);
   const [toast, showToast] = useToast();
   const isAdmin = role === 'admin';
+  // A referee allowed to run fights decides KO, ties and corrections like the admin; OBS stays with the admin/operator.
+  const isRunner = role === 'runner';
+  const canDecide = isAdmin || isRunner;
   const d = event.digits;
   const th = themeOf(event);
   const onScreenId = event.onScreenMatchId;
@@ -150,10 +153,17 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           {state && <span className="small muted">{t(`modes.${state.scorerMode}`)}{state.scorerMode === 'separate' && ` · ${t(`modes.${state.combineMethod}`)}`} · <b>{t(`status.${state.status}`)}</b></span>}
         </div>
 
-        {!state && <div className="card muted">{t('live.noMatch')}</div>}
+        {/* The runner has no on-air card, so name the two teams here. */}
+        {isRunner && state && (
+          <div className="h" style={{ fontSize: 20, marginBlockStart: -8 }}>
+            <bdi style={{ color: 'var(--red-ink)' }}>{state.teamA.name}</bdi> {t('app.vs')} <bdi style={{ color: 'var(--blue-ink)' }}>{state.teamB.name}</bdi>
+          </div>
+        )}
+
+        {!state && <div className="card muted">{t(isRunner ? 'fight.noMatch' : 'live.noMatch')}</div>}
 
         {/* The on-air switches work with or without a match (e.g. leaderboard between matches). */}
-        {(
+        {!isRunner && (
           <section className="card stack">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>{t('live.onAir')}</h2>
@@ -187,10 +197,10 @@ function Live({ event, socket, role, reloadEvent, dock }) {
             <Logo url={teamsById[state.koPendingTeamId]?.logoUrl} text={teamsById[state.koPendingTeamId]?.shortName} size={56} />
             <div className="grow" style={{ minInlineSize: 220 }}>
               <div className="h" style={{ fontSize: 21 }}>{t('live.koTitle', { team: '⁨' + (teamsById[state.koPendingTeamId]?.name ?? '') + '⁩' })}</div>
-              <div className="small" style={{ color: 'var(--muted-2)' }}>{isAdmin ? t('live.koSub') : t('live.koAdminOnly')}</div>
+              <div className="small" style={{ color: 'var(--muted-2)' }}>{canDecide ? t('live.koSub') : t('live.koAdminOnly')}</div>
             </div>
-            {isAdmin && <button type="button" className="btn-red" onClick={() => act('ko:confirm')}>{t('live.koYes', { team: '⁨' + (teamsById[state.koPendingTeamId]?.name ?? '') + '⁩' })}</button>}
-            {isAdmin && <button type="button" onClick={() => act('ko:reject')} style={{ border: '1px solid #fff', background: 'transparent', color: '#fff' }}>{t('live.koNo')}</button>}
+            {canDecide && <button type="button" className="btn-red" onClick={() => act('ko:confirm')}>{t('live.koYes', { team: '⁨' + (teamsById[state.koPendingTeamId]?.name ?? '') + '⁩' })}</button>}
+            {canDecide && <button type="button" onClick={() => act('ko:reject')} style={{ border: '1px solid #fff', background: 'transparent', color: '#fff' }}>{t('live.koNo')}</button>}
           </section>
         )}
 
@@ -218,12 +228,13 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           </section>
         )}
 
-        {state && <CardsTable state={state} online={online} isAdmin={isAdmin} d={d} th={th} onCorrect={(c) => setModal(c)} />}
+        {state && <CardsTable state={state} online={online} isAdmin={canDecide} d={d} th={th} onCorrect={(c) => setModal(c)} />}
 
-        {state?.status === 'judging' && <FinishBox state={state} isAdmin={isAdmin} act={act} needForce={needForce} d={d} />}
+        {state?.status === 'judging' && <FinishBox state={state} isAdmin={canDecide} act={act} needForce={needForce} d={d} />}
       </main>
 
       <aside style={{ flex: '1 1 300px', minInlineSize: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {!isAdmin && !dock && <NewFight event={event} disabled={!!isLive} onCreated={async (m) => { await loadMatches(); await show(m); }} />}
         <section className="card">
           <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>{t('live.next')}</h2>
           {upcoming.length === 0 && <div className="small muted">{t('app.none')}</div>}
@@ -248,11 +259,11 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           {isAdmin && state && <Link to={`/admin/history/${state.id}`} style={{ display: 'inline-block', marginBlockStart: 8, fontWeight: 600, textDecoration: 'none' }}>{t('live.fullHistory')}</Link>}
         </section>}
 
-        {!dock && viewers && (
+        {!dock && !isRunner && viewers && (
           <section className="card small">{t('live.viewers', { n: viewers.viewers, peak: viewers.peak ?? event.peakViewers ?? 0, o: viewers.overlays })}</section>
         )}
 
-        {!dock && <section className="card small stack" style={{ gap: 6 }}>
+        {!dock && !isRunner && <section className="card small stack" style={{ gap: 6 }}>
           <h2 style={{ margin: 0, fontSize: 16 }}>{t('live.links')}</h2>
           <CopyLink label={t('live.overlayAuto')} url={`${base}/overlay/${event.slug}`} />
           <CopyLink label={t('live.overlayFull')} url={`${base}/overlay/${event.slug}?layout=full`} />
@@ -413,6 +424,48 @@ function CorrectModal({ state, cell, onClose, act }) {
         <div className="row"><button className="btn">{t('app.save')}</button><button type="button" className="btn-ghost" onClick={onClose}>{t('app.cancel')}</button></div>
       </form>
     </div>
+  );
+}
+
+// Pick two teams and put the fight straight on screen (referee runner / operator).
+function NewFight({ event, disabled, onCreated }) {
+  const { t } = useI18n();
+  const teams = (event.teams ?? []).filter((x) => x.isActive !== false);
+  const [form, setForm] = useState({ teamAId: '', teamBId: '', roundLabel: '' });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const ready = form.teamAId && form.teamBId && form.teamAId !== form.teamBId;
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const m = await post(`/events/${event.id}/matches`, { teamAId: Number(form.teamAId), teamBId: Number(form.teamBId), roundLabel: form.roundLabel.trim() || null });
+      setForm({ teamAId: '', teamBId: '', roundLabel: form.roundLabel });
+      await onCreated(m);
+    } catch (x) {
+      setErr(t(`errors.${x.code ?? 'INTERNAL'}`));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pick = (key, other) => (
+    <select className="in" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} required>
+      <option value="">{t('fight.pickTeam')}</option>
+      {teams.map((x) => <option key={x.id} value={x.id} disabled={String(x.id) === String(form[other])}>{x.name}</option>)}
+    </select>
+  );
+  return (
+    <form className="card stack" onSubmit={submit}>
+      <h2 style={{ margin: 0, fontSize: 16 }}>{t('fight.title')}</h2>
+      <label className="lbl" style={{ color: 'var(--red-ink)' }}>{t('fight.teamA')}{pick('teamAId', 'teamBId')}</label>
+      <label className="lbl" style={{ color: 'var(--blue-ink)' }}>{t('fight.teamB')}{pick('teamBId', 'teamAId')}</label>
+      <label className="lbl">{t('fight.round')}<input className="in" value={form.roundLabel} maxLength={40} onChange={(e) => setForm({ ...form, roundLabel: e.target.value })} /></label>
+      {err && <div className="err">{err}</div>}
+      <button className="btn" disabled={!ready || busy || disabled}>{t('fight.create')}</button>
+      {disabled && <div className="small muted">{t('fight.busy')}</div>}
+    </form>
   );
 }
 

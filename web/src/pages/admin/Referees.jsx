@@ -7,7 +7,7 @@ import { Field, Page, ErrorLine, Split } from '../../components/Field.jsx';
 export default function Referees() {
   const { event, reloadEvent, socket } = useOutletContext();
   const { t } = useI18n();
-  const [form, setForm] = useState({ name: '', role: 'referee', isHead: false, locale: 'ar' });
+  const [form, setForm] = useState({ name: '', role: 'referee', isHead: false, canRun: false, locale: 'ar' });
   const [shown, setShown] = useState(null); // { id, name, link } shown once
   const [online, setOnline] = useState(null);
   const [err, setErr] = useState(null);
@@ -33,7 +33,7 @@ export default function Referees() {
     run(async () => {
       const s = await post(`/events/${event.id}/staff`, form);
       setShown({ id: s.id, name: s.name, link: s.link });
-      setForm({ ...form, name: '', isHead: false });
+      setForm({ ...form, name: '', isHead: false, canRun: false });
     });
   };
   const newLink = (s) => {
@@ -66,6 +66,12 @@ export default function Referees() {
                       {s.isHead ? t('referees.head') : t('referees.referee')}
                     </label>
                   )}
+                  {s.role === 'referee' && (
+                    <label className="check" style={{ minBlockSize: 0, display: 'inline-flex', marginInlineStart: 12 }} title={t('referees.canRunHint')}>
+                      <input type="checkbox" checked={!!s.canRun} onChange={(e) => run(() => put(`/events/${event.id}/staff/${s.id}`, { canRun: e.target.checked }))} />
+                      {t('referees.canRun')}
+                    </label>
+                  )}
                 </td>
                 <td style={{ fontWeight: 700, color: s.isActive ? 'var(--ok)' : 'var(--muted)' }}>{s.isActive ? t('referees.activeLink') : t('referees.stopped')}</td>
                 <td style={{ whiteSpace: 'nowrap' }}><span className="dot" style={{ borderRadius: '50%', background: isOnline(s) ? 'var(--ok-2)' : 'var(--red-ink)', marginInlineEnd: 6 }} />{isOnline(s) ? t('referees.online') : t('referees.offline')}</td>
@@ -94,6 +100,7 @@ export default function Referees() {
           </select>
         </Field>
         {form.role === 'referee' && <label className="check"><input type="checkbox" checked={form.isHead} onChange={(e) => setForm({ ...form, isHead: e.target.checked })} />{t('referees.head')}</label>}
+        {form.role === 'referee' && <label className="check" title={t('referees.canRunHint')}><input type="checkbox" checked={form.canRun} onChange={(e) => setForm({ ...form, canRun: e.target.checked })} />{t('referees.canRun')}</label>}
         <button className="btn">{t('referees.new')}</button>
       </form>
       <ErrorLine error={err} t={t} />

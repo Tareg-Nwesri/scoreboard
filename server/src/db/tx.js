@@ -37,7 +37,7 @@ export async function withMatchLock(matchId, actionId, actor, work) {
         action_id: actionId,
         match_id: matchId,
         match_version: match.version,
-        actor_role: actor.role,
+        actor_role: actor.role === 'runner' ? 'referee' : actor.role,
         actor_id: actor.id ?? null,
         kind: result.kind,
         payload: JSON.stringify(result.payload ?? {}),

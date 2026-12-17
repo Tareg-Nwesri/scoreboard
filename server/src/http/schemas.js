@@ -51,11 +51,13 @@ export const StaffInput = z.object({
   name: z.string().trim().min(1).max(60),
   role: z.enum(['referee', 'operator']).default('referee'),
   isHead: z.boolean().default(false),
+  canRun: z.boolean().default(false),
   locale: z.enum(['ar', 'en']).default('ar'),
 });
 export const StaffUpdate = z.object({
   name: z.string().trim().min(1).max(60).optional(),
   isHead: z.boolean().optional(),
+  canRun: z.boolean().optional(),
   isActive: z.boolean().optional(),
   locale: z.enum(['ar', 'en']).optional(),
 });
