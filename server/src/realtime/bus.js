@@ -1,4 +1,5 @@
 // The one place that sends to screens. Set up by realtime/index.js; a no-op in plain HTTP tests.
+import { quickAdds } from '../db/dialect.js';
 import { getKnex } from '../db/knex.js';
 import { requestMirror } from '../services/mirror.js';
 import { mirrorEmit, mirrorEventChanged } from '../services/publicMirror.js';
@@ -23,7 +24,7 @@ export async function eventStatePayload(eventId) {
   return {
     event: eventView(e),
     teams: teams.map((t) => ({ id: t.id, name: t.name, shortName: t.short_name, color: t.color, logoUrl: t.logo_path ? `/uploads/${t.logo_path}` : null })),
-    criteria: criteria.map((c) => ({ id: c.id, name: c.name, min: c.min_points, max: c.max_points })),
+    criteria: criteria.map((c) => ({ id: c.id, name: c.name, min: c.min_points, max: c.max_points, quickAdds: quickAdds(c) })),
   };
 }
 

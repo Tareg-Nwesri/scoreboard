@@ -1,5 +1,5 @@
 // Builds the full (staff) state of a match. The public state is made from it by toPublicState().
-import { bool, json } from '../db/dialect.js';
+import { bool, json, quickAdds } from '../db/dialect.js';
 import { cardsOf, matchTotals } from './totals.js';
 import { timerView } from './timerMath.js';
 
@@ -44,7 +44,7 @@ export async function loadMatchState(db, matchId) {
     teamB: teamView(byId[m.team_b_id]),
     criteria: criteria
       .filter((c) => event.points_mode === 'criteria' && (cells.length === 0 || usedCriteria.has(c.id)))
-      .map((c) => ({ id: c.id, name: c.name, min: c.min_points, max: c.max_points })),
+      .map((c) => ({ id: c.id, name: c.name, min: c.min_points, max: c.max_points, quickAdds: quickAdds(c) })),
     cards: cards.map((card) => {
       const staffId = card === 'shared' ? null : Number(card.split(':')[1]);
       const s = staffId ? staffById[staffId] : null;

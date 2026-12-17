@@ -223,7 +223,12 @@
     "order": "Order",
     "empty": "No criteria yet.",
     "counterNote": "Counter mode is on: no criteria, each team has one number.",
-    "modeTitle": "Points and scoring"
+    "modeTitle": "Points and scoring",
+    "quick": "Quick-add buttons:",
+    "quickNone": "None",
+    "quickLabel": "Name, e.g. strong hit",
+    "quickPoints": "Points",
+    "quickAdd": "Add button"
   },
   "referees": {
     "connected": "{n} of {m} connected",
@@ -318,7 +323,7 @@
     "shared": "Match {n} · Shared counter",
     "open": "Scoring open",
     "closed": "Scoring closed",
-    "you": "You are scoring {team}. Every tap is saved at once.",
+    "you": "You are scoring {team}. Tap the other team's name above to switch.",
     "saved": "Saved",
     "saving": "Saving…",
     "cardTotal": "Card total {n} · all saved",
@@ -338,7 +343,8 @@
     "tab": {
       "score": "Scoring",
       "run": "Run fight"
-    }
+    },
+    "cardMissing": "Card total {total} · {n} not chosen yet"
   },
   "public": {
     "live": "Live",
@@ -461,6 +467,41 @@
     "pickTeam": "Pick a team",
     "create": "Create fight and show it",
     "busy": "Finish the current fight first.",
-    "noMatch": "No fight on screen. Create a new fight or pick one from the next matches."
+    "step1": "Step 1: pick the two teams",
+    "step2": "Step 2: the clock",
+    "step3": "Step 3: announce the result",
+    "startClock": "Start clock",
+    "resumeClock": "Resume clock",
+    "pauseClock": "Pause clock",
+    "endFight": "End fight now",
+    "endHint": "\"End fight now\" stops the clock for good and moves on to the result."
+  },
+  "pad": {
+    "noMatch": "No fight right now",
+    "noMatchWait": "Wait, the fight will appear here by itself.",
+    "noMatchRun": "Open \"Run fight\" and pick the two teams.",
+    "noMatchHere": "Pick the two teams below, then tap \"Create fight and show it\".",
+    "on_screen": "Fight on screen, clock not started",
+    "readyWait": "Scoring opens when the clock starts.",
+    "readyRun": "Open \"Run fight\" and tap \"Start clock\".",
+    "readyHere": "Tap the green \"Start clock\" button.",
+    "running": "Fight in progress",
+    "runningDo": "Score now. Every tap is saved at once.",
+    "paused": "Clock paused",
+    "pausedDo": "You can keep scoring.",
+    "watch": "You are not scoring this fight, just watching.",
+    "ko_pending": "KO waiting for a decision",
+    "koWait": "Scoring is on hold until it is decided.",
+    "koRun": "Open \"Run fight\" and decide: accept or reject.",
+    "koHere": "Decide below: accept or reject.",
+    "judging": "Time is up",
+    "judgingDo": "Finish your card and check every box is saved.",
+    "judgingRun": "Finish your card, then open \"Run fight\" and announce the result.",
+    "judgingHere": "Check the referees finished their cards, then announce the result below.",
+    "finishedWinner": "Fight over · winner {team}",
+    "finishedDraw": "Fight over · draw",
+    "nextRun": "For the next fight, open \"Run fight\".",
+    "nextHere": "Pick the two teams for the next fight below.",
+    "needsYou": "Needs your decision"
   }
 }

@@ -1,7 +1,7 @@
 // Setup routes: events, teams, criteria, staff, matches, history, export.
 import { Router } from 'express';
 import { getKnex } from '../../db/knex.js';
-import { bool, json } from '../../db/dialect.js';
+import { bool, json, quickAdds } from '../../db/dialect.js';
 import { AppError } from '../errors.js';
 import * as S from '../schemas.js';
 import { requireRole, newSecret, hashSecret } from '../auth.js';
@@ -39,7 +39,7 @@ async function getEvent(id) {
 }
 
 const teamView = (t) => ({ id: t.id, eventId: t.event_id, name: t.name, shortName: t.short_name, color: t.color, logoPath: t.logo_path, logoUrl: t.logo_path ? `/uploads/${t.logo_path}` : null, sortOrder: t.sort_order });
-const criterionView = (c) => ({ id: c.id, name: c.name, minPoints: c.min_points, maxPoints: c.max_points, sortOrder: c.sort_order });
+const criterionView = (c) => ({ id: c.id, name: c.name, minPoints: c.min_points, maxPoints: c.max_points, sortOrder: c.sort_order, quickAdds: quickAdds(c) });
 const staffView = (s, online = false) => ({ id: s.id, name: s.name, role: s.role, isHead: bool(s.is_head), canRun: bool(s.can_run), isActive: bool(s.is_active), locale: s.locale, lastSeenAt: s.last_seen_at, online });
 const matchRow = (m) => ({ id: m.id, orderNo: m.order_no, roundLabel: m.round_label, teamAId: m.team_a_id, teamBId: m.team_b_id, status: m.status, scorerMode: m.scorer_mode, combineMethod: m.combine_method, timerLengthMs: m.timer_length_ms, headRefereeId: m.head_referee_id, winnerTeamId: m.winner_team_id, winMethod: m.win_method, version: m.version });
 const staffLink = (role, secret) => `${config.PUBLIC_URL.replace(/\/$/, '')}/${role === 'operator' ? 'op' : 'r'}/${secret}`;
@@ -231,7 +231,7 @@ router.post('/events/:id/criteria', admin, async (req, res) => {
   const b = S.CriterionInput.parse(req.body);
   const t = now();
   try {
-    const [row] = await k()('criteria').insert({ event_id: id, name: b.name, min_points: b.minPoints, max_points: b.maxPoints, sort_order: b.sortOrder, created_at: t, updated_at: t }).returning('id');
+    const [row] = await k()('criteria').insert({ event_id: id, name: b.name, min_points: b.minPoints, max_points: b.maxPoints, sort_order: b.sortOrder, quick_adds: JSON.stringify(b.quickAdds ?? []), created_at: t, updated_at: t }).returning('id');
     await sendEventState(id);
     res.status(201).json(criterionView(await k()('criteria').where({ id: row.id ?? row }).first()));
   } catch (e) {
@@ -244,7 +244,7 @@ router.put('/events/:id/criteria/:criterionId', admin, async (req, res) => {
   const id = eventParam(req);
   const b = S.CriterionInput.parse(req.body);
   try {
-    const n = await k()('criteria').where({ id: Number(req.params.criterionId), event_id: id }).update({ name: b.name, min_points: b.minPoints, max_points: b.maxPoints, sort_order: b.sortOrder, updated_at: now() });
+    const n = await k()('criteria').where({ id: Number(req.params.criterionId), event_id: id }).update({ name: b.name, min_points: b.minPoints, max_points: b.maxPoints, sort_order: b.sortOrder, ...(b.quickAdds ? { quick_adds: JSON.stringify(b.quickAdds) } : {}), updated_at: now() });
     if (!n) throw new AppError('NOT_FOUND');
   } catch (e) {
     if (isUnique(e)) throw new AppError('NAME_TAKEN');

@@ -44,6 +44,11 @@ export const CriterionInput = z
     minPoints: z.number().int().min(0).max(1000).default(0),
     maxPoints: z.number().int().min(1).max(1000),
     sortOrder: z.number().int().default(0),
+    // Left out on an update = keep the buttons as they are.
+    quickAdds: z.array(z.object({
+      label: z.string().trim().max(24).default(''),
+      points: z.number().int().min(-1000).max(1000).refine((n) => n !== 0),
+    })).max(6).optional(),
   })
   .refine((c) => c.minPoints < c.maxPoints, { path: ['maxPoints'] });
 

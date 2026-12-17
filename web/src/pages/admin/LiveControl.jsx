@@ -150,7 +150,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           <h1 className="h" style={{ margin: 0, fontSize: 28 }}>
             {state ? <>{t('referee.title', { n: formatNumber(state.orderNo, d) }).split('·')[0]}{state.round && <> · <bdi>{state.round}</bdi></>}</> : t('nav.live')}
           </h1>
-          {state && <span className="small muted">{t(`modes.${state.scorerMode}`)}{state.scorerMode === 'separate' && ` · ${t(`modes.${state.combineMethod}`)}`} · <b>{t(`status.${state.status}`)}</b></span>}
+          {state && !isRunner && <span className="small muted">{t(`modes.${state.scorerMode}`)}{state.scorerMode === 'separate' && ` · ${t(`modes.${state.combineMethod}`)}`} · <b>{t(`status.${state.status}`)}</b></span>}
         </div>
 
         {/* The runner has no on-air card, so name the two teams here. */}
@@ -160,7 +160,12 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           </div>
         )}
 
-        {!state && <div className="card muted">{t(isRunner ? 'fight.noMatch' : 'live.noMatch')}</div>}
+        {!state && !isRunner && <div className="card muted">{t('live.noMatch')}</div>}
+
+        {/* Runner, step 1: with no fight going on, choosing the next two teams comes first. */}
+        {isRunner && !isLive && state?.status !== 'on_screen' && (
+          <NewFight event={event} step onCreated={async (m) => { await loadMatches(); await show(m); }} />
+        )}
 
         {/* The on-air switches work with or without a match (e.g. leaderboard between matches). */}
         {!isRunner && (
@@ -212,7 +217,9 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           </section>
         )}
 
-        {state && (
+        {state && isRunner && ['on_screen', 'running', 'paused'].includes(state.status) && <RunnerClock state={state} act={act} d={d} />}
+
+        {state && !isRunner && (
           <section className="card live-timer" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             <Clock className="live-clock" timer={state.timer} offset={state._offset} digits={d} style={{ fontSize: 56, lineHeight: 1, marginInlineEnd: 8 }} warnColor="var(--red)" />
             {state.status === 'running' ? (
@@ -228,13 +235,17 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           </section>
         )}
 
+        {/* For the runner the result comes first, the referees' cards below it as the check. */}
+        {isRunner && state?.status === 'judging' && <h2 className="h" style={{ margin: '0 0 -8px', fontSize: 20 }}>{t('fight.step3')}</h2>}
+        {isRunner && state?.status === 'judging' && <FinishBox state={state} isAdmin={canDecide} act={act} needForce={needForce} d={d} />}
+
         {state && <CardsTable state={state} online={online} isAdmin={canDecide} d={d} th={th} onCorrect={(c) => setModal(c)} />}
 
-        {state?.status === 'judging' && <FinishBox state={state} isAdmin={canDecide} act={act} needForce={needForce} d={d} />}
+        {!isRunner && state?.status === 'judging' && <FinishBox state={state} isAdmin={canDecide} act={act} needForce={needForce} d={d} />}
       </main>
 
       <aside style={{ flex: '1 1 300px', minInlineSize: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {!isAdmin && !dock && <NewFight event={event} disabled={!!isLive} onCreated={async (m) => { await loadMatches(); await show(m); }} />}
+        {!isAdmin && !isRunner && !dock && <NewFight event={event} disabled={!!isLive} onCreated={async (m) => { await loadMatches(); await show(m); }} />}
         <section className="card">
           <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>{t('live.next')}</h2>
           {upcoming.length === 0 && <div className="small muted">{t('app.none')}</div>}
@@ -427,8 +438,36 @@ function CorrectModal({ state, cell, onClose, act }) {
   );
 }
 
+// Runner, step 2: one big button for the clock; the rarely used ones sit small underneath.
+function RunnerClock({ state, act, d }) {
+  const { t } = useI18n();
+  const st = state.status;
+  const running = st === 'running';
+  const canStart = ['on_screen', 'paused'].includes(st);
+  const live = ['on_screen', 'paused', 'running'].includes(st);
+  const main = running
+    ? { label: t('fight.pauseClock'), bg: 'var(--warn)', run: () => act('timer:pause') }
+    : { label: st === 'paused' ? t('fight.resumeClock') : t('fight.startClock'), bg: 'var(--ok)', run: () => act('timer:start') };
+  return (
+    <section className="card stack" style={{ gap: 12 }}>
+      <h2 className="h" style={{ margin: 0, fontSize: 20 }}>{t('fight.step2')}</h2>
+      <Clock timer={state.timer} offset={state._offset} digits={d} style={{ fontSize: 64, lineHeight: 1, textAlign: 'center', display: 'block' }} warnColor="var(--red)" />
+      <button type="button" className="h" disabled={!running && !canStart} onClick={main.run}
+        style={{ minBlockSize: 64, fontSize: 22, border: 0, background: main.bg, color: '#fff' }}>{main.label}</button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+        <button type="button" className="btn-ghost" disabled={!live} onClick={() => act('timer:adjust', { deltaMs: -10000 })}>{t('live.minus10')}</button>
+        <button type="button" className="btn-ghost" disabled={!live} onClick={() => act('timer:adjust', { deltaMs: 10000 })}>{t('live.plus10')}</button>
+        <button type="button" className="btn-ghost" disabled={!canStart} onClick={() => act('timer:reset')}>{t('live.resetTo', { time: formatClock(state.timer?.lengthMs ?? 0, d) })}</button>
+      </div>
+      <button type="button" disabled={!['running', 'paused'].includes(st)} onClick={() => act('match:end')}
+        style={{ minBlockSize: 52, border: '2px solid var(--red)', background: '#fff', color: 'var(--red-ink)', fontWeight: 700 }}>{t('fight.endFight')}</button>
+      <div className="small muted">{t('fight.endHint')}</div>
+    </section>
+  );
+}
+
 // Pick two teams and put the fight straight on screen (referee runner / operator).
-function NewFight({ event, disabled, onCreated }) {
+function NewFight({ event, disabled, onCreated, step }) {
   const { t } = useI18n();
   const teams = (event.teams ?? []).filter((x) => x.isActive !== false);
   const [form, setForm] = useState({ teamAId: '', teamBId: '', roundLabel: '' });
@@ -458,12 +497,12 @@ function NewFight({ event, disabled, onCreated }) {
   );
   return (
     <form className="card stack" onSubmit={submit}>
-      <h2 style={{ margin: 0, fontSize: 16 }}>{t('fight.title')}</h2>
+      <h2 className={step ? 'h' : undefined} style={{ margin: 0, fontSize: step ? 20 : 16 }}>{step ? t('fight.step1') : t('fight.title')}</h2>
       <label className="lbl" style={{ color: 'var(--red-ink)' }}>{t('fight.teamA')}{pick('teamAId', 'teamBId')}</label>
       <label className="lbl" style={{ color: 'var(--blue-ink)' }}>{t('fight.teamB')}{pick('teamBId', 'teamAId')}</label>
       <label className="lbl">{t('fight.round')}<input className="in" value={form.roundLabel} maxLength={40} onChange={(e) => setForm({ ...form, roundLabel: e.target.value })} /></label>
       {err && <div className="err">{err}</div>}
-      <button className="btn" disabled={!ready || busy || disabled}>{t('fight.create')}</button>
+      <button className="btn" disabled={!ready || busy || disabled} style={step ? { minBlockSize: 56, fontSize: 18 } : undefined}>{t('fight.create')}</button>
       {disabled && <div className="small muted">{t('fight.busy')}</div>}
     </form>
   );

@@ -30,3 +30,12 @@ export function isSqlite(knex) {
 export const bool = (v) => v === true || v === 1 || v === '1';
 // SQLite returns json columns as text.
 export const json = (v) => (v == null ? null : typeof v === 'string' ? JSON.parse(v) : v);
+// A criterion's quick-add buttons ([{ label, points }]); a missing or broken value means none.
+export const quickAdds = (c) => {
+  try {
+    const v = json(c.quick_adds);
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};

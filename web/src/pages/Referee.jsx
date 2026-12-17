@@ -134,6 +134,8 @@ function Pad({ me }) {
   }, [state, t]);
 
   const busy = Object.keys(pending).length > 0;
+  // Boxes of this team the referee has not chosen yet (separate cards only; a shared counter has none).
+  const missing = state && canScore && state.scorerMode !== 'shared' ? rows.filter((r) => !cellTouched(tm.id, r.id)).length : 0;
 
   return (
     <div style={{ minBlockSize: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', maxInlineSize: 600, marginInline: 'auto', position: 'relative' }}>
@@ -159,14 +161,17 @@ function Pad({ me }) {
             <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
               className="h" style={{ flex: 1, minBlockSize: 48, border: 0, borderBlockEnd: `3px solid ${view === v ? 'var(--ink)' : 'transparent'}`, background: 'transparent', color: view === v ? 'var(--ink)' : 'var(--muted)', fontSize: 17 }}>
               {t(`referee.tab.${v}`)}
+              {v === 'run' && view !== 'run' && state && ['on_screen', 'ko_pending', 'judging'].includes(state.status) && (
+                <span aria-label={t('pad.needsYou')} style={{ display: 'inline-block', inlineSize: 10, blockSize: 10, borderRadius: '50%', background: 'var(--red)', marginInlineStart: 8, verticalAlign: 'middle' }} />
+              )}
             </button>
           ))}
         </div>
       )}
 
-      {view === 'run' && canRun && <RunPanel me={me} socket={socket} />}
+      <StatusBanner state={state} canRun={canRun} canScore={canScore} view={view} />
 
-      {view === 'score' && !state && <p style={{ padding: 16 }} className="muted">{t('referee.wait')}</p>}
+      {view === 'run' && canRun && <RunPanel me={me} socket={socket} />}
 
       {view === 'score' && state && (
         <>
@@ -223,6 +228,22 @@ function Pad({ me }) {
                         <button type="button" className="num" disabled={!open || v >= r.max} aria-label="+1" onClick={() => (state.scorerMode === 'shared' ? addPoints(r.id, 1) : setPoints(r.id, v + 1))} style={{ inlineSize: 96, blockSize: 64, fontSize: 32, border: 0, background: color, color: '#fff' }}>+</button>
                       </div>
                     )}
+                    {r.quickAdds?.length > 0 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(r.quickAdds.length, 3)},1fr)`, gap: 8, marginBlockStart: 10 }}>
+                        {r.quickAdds.map((q, i) => {
+                          const next = v + q.points;
+                          const can = open && next >= r.min && next <= r.max;
+                          const add = () => (state.scorerMode === 'shared' ? addPoints(r.id, q.points) : setPoints(r.id, next));
+                          return (
+                            <button key={i} type="button" disabled={!can} onClick={add} aria-label={`${q.label} ${q.points > 0 ? '+' : ''}${q.points}`}
+                              style={{ minBlockSize: 60, padding: '6px 8px', border: `2px solid ${color}`, background: '#fff', color: 'var(--ink)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, lineHeight: 1.15 }}>
+                              <span className="num" dir="ltr" style={{ fontSize: 24, color }}>{q.points > 0 ? '+' : '−'}{formatNumber(Math.abs(q.points), d)}</span>
+                              {q.label && <span style={{ fontSize: 13, fontWeight: 600 }}><bdi>{q.label}</bdi></span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -232,8 +253,7 @@ function Pad({ me }) {
           {canScore && (
             <div style={{ background: '#fff', borderBlockStart: '1px solid #dfe2e7', padding: '12px 16px 20px', display: 'flex', flexDirection: 'column', gap: 10, position: 'sticky', insetBlockEnd: 0 }}>
               <div role="status" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
-                <span>{koSent || state.status === 'ko_pending' ? t('referee.koSent') : state.status === 'finished' ? t('referee.finished') : busy ? t('referee.saving') : t('referee.cardTotal', { n: formatNumber(cardTotal(tm.id), d) })}</span>
-                <span className="muted">{t('referee.version', { n: state.version })}</span>
+                <span>{koSent || state.status === 'ko_pending' ? t('referee.koSent') : state.status === 'finished' ? t('referee.finished') : busy ? t('referee.saving') : missing > 0 ? t('referee.cardMissing', { total: formatNumber(cardTotal(tm.id), d), n: formatNumber(missing, d) }) : t('referee.cardTotal', { n: formatNumber(cardTotal(tm.id), d) })}</span>
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button type="button" onClick={undo} disabled={!open} style={{ flex: 1, minBlockSize: 52, border: '1px solid var(--ink)' }}>{t('referee.undo')}</button>
@@ -294,6 +314,44 @@ function RunPanel({ me, socket }) {
   return (
     <div style={{ padding: 12 }}>
       <LiveControl event={event} socket={socket} role="runner" reloadEvent={reloadEvent} />
+    </div>
+  );
+}
+
+// One line at the top that says what is happening now and what to do, in plain words.
+function StatusBanner({ state, canRun, canScore, view }) {
+  const { t } = useI18n();
+  const st = state?.status ?? 'none';
+  const tone = {
+    none: ['#e9ebef', 'var(--ink)'],
+    scheduled: ['#e9ebef', 'var(--ink)'],
+    on_screen: ['#fff4d6', '#6b4b00'],
+    running: ['var(--ok-2)', '#fff'],
+    paused: ['#fff4d6', '#6b4b00'],
+    ko_pending: ['var(--ink)', '#fff'],
+    judging: ['var(--blue)', '#fff'],
+    finished: ['var(--ink-2)', '#fff'],
+    cancelled: ['#e9ebef', 'var(--ink)'],
+  }[st] ?? ['#e9ebef', 'var(--ink)'];
+  const key = { none: 'noMatch', scheduled: 'noMatch', cancelled: 'noMatch' }[st] ?? st;
+  let title = t(`pad.${key}`);
+  if (st === 'finished') {
+    const w = state.winnerTeamId === state.teamA.id ? state.teamA : state.winnerTeamId === state.teamB.id ? state.teamB : null;
+    title = w ? t('pad.finishedWinner', { team: '\u2068' + w.name + '\u2069' }) : t('pad.finishedDraw');
+  }
+  // What to do next depends on who is holding the phone and which tab is open.
+  const runHint = view === 'run' ? 'Here' : 'Run';
+  let todo;
+  if (key === 'noMatch') todo = canRun ? t(`pad.noMatch${runHint}`) : t('pad.noMatchWait');
+  else if (st === 'on_screen') todo = canRun ? t(`pad.ready${runHint}`) : t('pad.readyWait');
+  else if (st === 'running' || st === 'paused') todo = canScore ? t(`pad.${st}Do`) : t('pad.watch');
+  else if (st === 'ko_pending') todo = canRun ? t(`pad.ko${runHint}`) : t('pad.koWait');
+  else if (st === 'judging') todo = canRun ? t(`pad.judging${runHint}`) : canScore ? t('pad.judgingDo') : t('pad.watch');
+  else if (st === 'finished') todo = canRun ? t(`pad.next${runHint}`) : t('pad.noMatchWait');
+  return (
+    <div role="status" aria-live="polite" style={{ background: tone[0], color: tone[1], padding: '12px 16px' }}>
+      <div className="h" style={{ fontSize: 22, lineHeight: 1.2 }}>{title}</div>
+      {todo && <div style={{ fontSize: 15, fontWeight: 600, marginBlockStart: 2, opacity: 0.92 }}>{todo}</div>}
     </div>
   );
 }
