@@ -58,15 +58,15 @@ export default function DrawScreen({ obs = false }) {
   const view = data?.draw ?? null;
   const spin = useDrawSpin(view);
   const teams = view?.teams ?? {};
-  const wheelTeams = useMemo(() => spin.pool.map((id) => teams[id]).filter(Boolean), [spin.pool, teams]);
+  // No draw started yet: show every team on the wheel, so the screen is never blank.
+  const fresh = !!view && view.pool.length === 0 && view.drawn.length === 0 && spin.phase === 'idle';
+  const wheelTeams = useMemo(() => (fresh ? Object.keys(teams).map(Number) : spin.pool).map((id) => teams[id]).filter(Boolean), [fresh, spin.pool, teams]);
   if (error) return obs ? null : <div style={{ padding: 24 }}>{t('app.notFound')}</div>;
   if (!data) return null;
   const ev = data.event;
   const th = themeOf(ev);
   const reveal = spin.revealId ? teams[spin.revealId] : null;
   const revealRed = spin.revealId && view.drawn.indexOf(spin.revealId) % 2 === 0;
-  // Nothing to show yet: OBS stays clear.
-  if (obs && view.pool.length === 0 && view.drawn.length === 0 && spin.phase === 'idle') return null;
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: obs ? 'transparent' : th.c, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
