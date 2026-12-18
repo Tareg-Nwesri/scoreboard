@@ -20,12 +20,14 @@ describe('state machine', () => {
     expect(() => findTransition('ko_pending', 'ko:confirm', 'referee')).toThrow('FORBIDDEN');
     expect(() => findTransition('scheduled', 'match:show', 'referee')).toThrow('FORBIDDEN');
   });
-  it('finished and cancelled are final: the only move is taking the match off the screen', () => {
+  it('finished and cancelled are final, except taking it off the screen and reopening a finished fight', () => {
     for (const a of ACTIONS.filter((x) => x !== 'match:clear')) {
-      expect(() => findTransition('finished', a, 'admin')).toThrow();
+      if (a !== 'match:reopen') expect(() => findTransition('finished', a, 'admin')).toThrow();
       expect(() => findTransition('cancelled', a, 'admin')).toThrow();
     }
     expect(findTransition('finished', 'match:clear', 'operator').to).toBeNull();
+    expect(findTransition('finished', 'match:reopen', 'admin').to).toBe('judging');
+    expect(() => findTransition('finished', 'match:reopen', 'operator')).toThrow();
     expect(() => findTransition('running', 'match:clear', 'admin')).toThrow();
   });
 });

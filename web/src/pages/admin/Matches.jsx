@@ -44,7 +44,7 @@ export default function Matches() {
     const ack = await sendAction(socket, name, { matchId: m.id });
     if (!ack?.ok) return showToast(ack?.error?.message ?? t(`errors.${ack?.error?.code}`));
     await load();
-    if (name === 'match:show') {
+    if (name === 'match:show' || name === 'match:reopen') {
       await reloadEvent();
       nav('/admin');
     }
@@ -88,6 +88,7 @@ export default function Matches() {
                     {LIVE.includes(m.status) && <Link to="/admin" className="btn btn-sm" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', minBlockSize: 36 }}>{t('matches.openLive')}</Link>}
                     {m.status === 'scheduled' && <button type="button" className="btn btn-sm" onClick={() => action('match:show', m)}>{t('matches.show')}</button>}{' '}
                     {['scheduled', 'on_screen'].includes(m.status) && <button type="button" className="btn-ghost btn-sm" onClick={() => confirm(t('matches.cancel') + '?') && action('match:cancel', m)}>{t('matches.cancel')}</button>}{' '}
+                    {m.status === 'finished' && <button type="button" className="btn-ghost btn-sm" onClick={() => confirm(t('live.reopenQ')) && action('match:reopen', m)}>{t('live.reopen')}</button>}{' '}
                     {['finished'].includes(m.status) && <Link to={`/admin/history/${m.id}`} className="btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'var(--ink)', minBlockSize: 36, fontWeight: 600 }}>{t('matches.history')}</Link>}
                   </td>
                 </tr>

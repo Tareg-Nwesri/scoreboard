@@ -16,6 +16,7 @@ export const TRANSITIONS = [
   { from: ['judging'], action: 'match:finish', to: 'finished', who: ['admin', 'operator', 'runner'] },
   { from: ['judging'], action: 'match:pickWinner', to: 'finished', who: ['admin', 'runner'] },
   { from: ['finished', 'cancelled'], action: 'match:clear', to: null, who: ['operator', 'admin', 'runner'] }, // takes it off the screen, status unchanged
+  { from: ['finished'], action: 'match:reopen', to: 'judging', who: ['admin', 'runner'] }, // undo the result, decide again
   { from: ['scheduled', 'on_screen'], action: 'match:cancel', to: 'cancelled', who: ['admin'] },
 ];
 

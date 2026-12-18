@@ -5,7 +5,7 @@ import { AppError, toPublicError } from '../http/errors.js';
 import { withMatchLock, AlreadyApplied } from '../db/tx.js';
 import * as scoring from '../services/scoring.js';
 import * as matches from '../services/matches.js';
-import { broadcastMatch } from './bus.js';
+import { broadcastMatch, sendLeaderboardChanged } from './bus.js';
 import { reschedule } from '../services/timer.js';
 import { getKnex } from '../db/knex.js';
 import { bool } from '../db/dialect.js';
@@ -29,6 +29,7 @@ const ACTIONS = {
   'match:finish': { schema: S.Finish, roles: ['operator', 'admin', 'runner'], run: matches.finish },
   'match:pickWinner': { schema: S.PickWinner, roles: ['admin', 'runner'], run: matches.pickWinner },
   'match:cancel': { schema: S.Plain, roles: ['admin'], run: matches.cancel },
+  'match:reopen': { schema: S.Plain, roles: ['admin', 'runner'], run: matches.reopen },
 };
 
 export function registerActions(socket, { allow }) {
@@ -55,6 +56,7 @@ export function registerActions(socket, { allow }) {
         ack({ ok: true, version: match.version, match });
         reschedule(match);
         await broadcastMatch(match, { screenChanged: !!event.screenChanged });
+        if (name === 'match:reopen') await sendLeaderboardChanged(match.eventId); // its result left the board
       } catch (err) {
         if (err instanceof AlreadyApplied) return ack({ ok: true, repeated: true });
         ack({ ok: false, error: toPublicError(err, locale) });

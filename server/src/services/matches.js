@@ -211,6 +211,32 @@ export async function koReject(trx, match, actor) {
   return { kind: 'ko_reject', payload: { teamId: match.ko_pending_team_id } };
 }
 
+// Undo a finished fight's result: back to "time up" (judging) with its scores kept, and on screen
+// so it can be corrected and decided again. Logged as an 'undo' with what the result was.
+export async function reopen(trx, match, actor) {
+  move(match, 'match:reopen', actor);
+  const live = await trx('matches')
+    .where({ event_id: match.event_id })
+    .whereIn('status', LIVE_STATUSES)
+    .whereNot({ id: match.id })
+    .first();
+  if (live) throw new AppError('ANOTHER_MATCH_LIVE', { match: live.order_no });
+  const t = now();
+  await trx('matches')
+    .where({ event_id: match.event_id, status: 'on_screen' })
+    .update({ status: 'scheduled', updated_at: t });
+  await trx('matches').where({ id: match.id }).update({
+    status: 'judging', winner_team_id: null, win_method: null, finished_at: null,
+    ko_pending_team_id: null, status_before_ko: null, timer_started_at: null, updated_at: t,
+  });
+  await trx('events').where({ id: match.event_id }).update({ on_screen_match_id: match.id, updated_at: t });
+  return {
+    kind: 'undo',
+    payload: { reopen: true, winnerTeamId: match.winner_team_id, winMethod: match.win_method },
+    screenChanged: true,
+  };
+}
+
 export async function cancel(trx, match, actor) {
   move(match, 'match:cancel', actor);
   const scored = await trx('score_cells').where({ match_id: match.id, touched: true }).first();

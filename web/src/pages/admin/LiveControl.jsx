@@ -213,6 +213,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           <section role="status" className="card" style={{ border: `2px solid ${state.winnerTeamId === state.teamA.id ? th.a : th.b}`, fontWeight: 600 }}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span>{state.winnerTeamId ? t('live.winner', { team: '⁨' + teamsById[state.winnerTeamId]?.name + '⁩', method: t(`win.${state.winMethod}`) }) : t('live.drawDone')}</span>
+              {canDecide && <button type="button" className="btn-ghost btn-sm" onClick={() => confirm(t('live.reopenQ')) && act('match:reopen')}>{t('live.reopen')}</button>}
             </div>
           </section>
         )}
@@ -298,6 +299,7 @@ export function describe(e, t, teamsById) {
   const cell = e.payload?.cells?.[0];
   const team = cell ? teamsById[cell.teamId]?.name : null;
   const pts = cell ? (e.kind === 'add' ? (e.payload.delta > 0 ? `+${e.payload.delta}` : e.payload.delta) : cell.new) : '';
+  if (e.kind === 'undo' && e.payload?.reopen) return t('kinds.reopen');
   let text = t(`kinds.${e.kind}`, { pts });
   if (team && ['set', 'add', 'correct'].includes(e.kind)) text += ` · ${team}`;
   if (e.kind === 'ko_call' && e.payload?.teamId) text += ` · ${teamsById[e.payload.teamId]?.name ?? ''}`;

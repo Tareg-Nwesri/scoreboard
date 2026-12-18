@@ -155,7 +155,9 @@
     "dockLink": "OBS: control panel dock",
     "dockHelp": "In OBS: Docks → Custom Browser Docks, paste the link and name it \"Scoreboard\". Sign in once inside the dock.",
     "dockOpenFull": "Full control panel",
-    "noMatchBoard": "No match right now. Pick \"Leaderboard\" to show today's ranking full screen."
+    "noMatchBoard": "No match right now. Pick \"Leaderboard\" to show today's ranking full screen.",
+    "reopen": "Reopen fight",
+    "reopenQ": "Undo this fight's result and put it back on screen at \"time up\"? Scores stay; you can correct them and announce the result again."
   },
   "matches": {
     "add": "Add to schedule",
@@ -290,7 +292,8 @@
     "time_up": "time ran out",
     "finish": "finished the match",
     "pick_winner": "picked the winner",
-    "cancel": "cancelled the match"
+    "cancel": "cancelled the match",
+    "reopen": "Fight reopened (result undone)"
   },
   "settings": {
     "title": "Event settings",
