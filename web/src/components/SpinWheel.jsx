@@ -33,7 +33,7 @@ export default function SpinWheel({ teams, rotation = 0, spinning = false, highl
   };
   const maxChars = n > 16 ? 12 : n > 10 ? 15 : 18;
   return (
-    <svg viewBox="-500 -540 1000 1040" width={size} height={size * 1.04} role="img" aria-label={label ?? t('draw.wheel')} style={{ display: 'block', overflow: 'visible' }}>
+    <svg viewBox="-500 -540 1000 1040" width={size} height={typeof size === 'number' ? size * 1.04 : undefined} role="img" aria-label={label ?? t('draw.wheel')} style={{ display: 'block', overflow: 'visible' }}>
       <g style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(.12,.62,.1,1)` : 'none' }}>
         {n === 0 && <circle r={R} fill="#dfe2e7" />}
         {n === 1 && <circle r={R} fill={fill[0]} />}

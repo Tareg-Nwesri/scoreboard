@@ -513,7 +513,6 @@
     "undo": "Undo last draw",
     "turning": "Spinning…",
     "onWheel": "{n} teams on the wheel",
-    "emptyWheel": "The wheel is empty. Pick the teams, then tap \"Put on the wheel\".",
     "gotRed": "{team} · red",
     "gotBlue": "{team} · blue",
     "step1": "Step 1: teams on the wheel",
@@ -530,6 +529,8 @@
     "saveNote": "Added to the match list in order. First of each pair is red, second blue.",
     "saved": "{n} fights added to the matches.",
     "obs": "Draw in OBS",
-    "obsHelp": "Add an OBS browser source with this link (1920×1080). It spins along with your wheel here."
+    "obsHelp": "Add an OBS browser source with this link (1920×1080). It spins along with your wheel here.",
+    "ready": "{n} teams ready · tap \"Spin the wheel\"",
+    "allDrawn": "Every team is drawn. Save the fights or start a new draw."
   }
 }

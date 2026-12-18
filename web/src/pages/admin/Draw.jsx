@@ -37,9 +37,14 @@ export default function Draw(props) {
   const spinState = useDrawSpin(view);
   const teams = event?.teams ?? [];
   const byId = useMemo(() => Object.fromEntries(teams.map((x) => [x.id, x])), [teams]);
-  const wheelTeams = spinState.pool.map((id) => byId[id]).filter(Boolean);
   // Default choice: the teams of the current draw, or every team when there is none.
   const chosen = picked ?? new Set(view?.pool?.length || view?.drawn?.length ? [...view.pool, ...view.drawn] : teams.map((x) => x.id));
+
+  // No draw yet: the wheel already shows the ticked teams, and the first spin puts them on it.
+  const fresh = view && view.pool.length === 0 && view.drawn.length === 0;
+  const chosenIds = teams.filter((x) => chosen.has(x.id)).map((x) => x.id);
+  const wheelIds = fresh && spinState.phase === 'idle' ? chosenIds : spinState.pool;
+  const wheelTeams = wheelIds.map((id) => byId[id]).filter(Boolean);
 
   const call = async (fn) => {
     setBusy(true);
@@ -57,11 +62,17 @@ export default function Draw(props) {
     }
   };
   const fill = () => call(async () => {
-    const v = await put(`/events/${eventId}/draw`, { teamIds: [...chosen] });
+    const v = await put(`/events/${eventId}/draw`, { teamIds: chosenIds });
     setPicked(null);
     return v;
   });
-  const spin = () => call(() => post(`/events/${eventId}/draw/spin`));
+  const spin = () => call(async () => {
+    if (fresh) {
+      await put(`/events/${eventId}/draw`, { teamIds: chosenIds });
+      setPicked(null);
+    }
+    return post(`/events/${eventId}/draw/spin`);
+  });
   const undo = () => call(() => post(`/events/${eventId}/draw/undo`));
   const save = () => call(() => post(`/events/${eventId}/draw/matches`, { roundLabel: round.trim() || null }));
   const toggle = (id) => {
@@ -87,9 +98,9 @@ export default function Draw(props) {
           <SpinWheel teams={wheelTeams} rotation={spinState.rotation} spinning={spinState.spinning} highlightId={spinState.revealId} event={event} size="100%" />
         </div>
         <div role="status" aria-live="polite" className="h" style={{ minBlockSize: 40, fontSize: 26, color: reveal ? (revealRed ? th.a : th.b) : 'var(--muted)', textAlign: 'center' }}>
-          {reveal ? t(revealRed ? 'draw.gotRed' : 'draw.gotBlue', { team: '\u2068' + reveal.name + '\u2069' }) : turning ? t('draw.turning') : view.pool.length ? t('draw.onWheel', { n: view.pool.length }) : t('draw.emptyWheel')}
+          {reveal ? t(revealRed ? 'draw.gotRed' : 'draw.gotBlue', { team: '\u2068' + reveal.name + '\u2069' }) : turning ? t('draw.turning') : fresh ? t('draw.ready', { n: chosenIds.length }) : view.pool.length ? t('draw.onWheel', { n: view.pool.length }) : t('draw.allDrawn')}
         </div>
-        <button type="button" className="h" onClick={spin} disabled={busy || turning || view.pool.length === 0}
+        <button type="button" className="h" onClick={spin} disabled={busy || turning || (fresh ? chosenIds.length < 2 : view.pool.length === 0)}
           style={{ inlineSize: '100%', maxInlineSize: 420, minBlockSize: 68, fontSize: 26, border: 0, background: th.a, color: '#fff' }}>
           {t('draw.spin')}
         </button>
