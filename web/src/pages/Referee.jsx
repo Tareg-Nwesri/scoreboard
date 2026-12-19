@@ -55,6 +55,13 @@ function Pad({ me }) {
   const [toast, showToast] = useToast();
   const canRun = !!me.staff.canRun;
   const [view, setView] = useState('score'); // 'score' | 'run' (only for a referee who runs fights)
+  // 'both': both teams side by side in every box (default); 'one': the old one-team-at-a-time view.
+  const [layout, setLayoutState] = useState(() => localStorage.getItem('sb.padLayout') || 'both');
+  const setLayout = (v) => {
+    localStorage.setItem('sb.padLayout', v);
+    setLayoutState(v);
+  };
+  const both = layout === 'both';
 
   useEffect(() => {
     if (!socket) return undefined;
@@ -116,15 +123,17 @@ function Pad({ me }) {
     return ack;
   };
 
-  const setPoints = (criterionId, points) => act('score:set', { teamId: tm.id, criterionId, points }, `${tm.id}|${criterionId ?? 0}`, points);
-  const addPoints = (criterionId, delta) => {
-    const cur = cellValue(tm.id, criterionId);
-    return act('score:add', { teamId: tm.id, criterionId, delta }, `${tm.id}|${criterionId ?? 0}`, cur + delta);
+  const setPointsFor = (x, criterionId, points) => act('score:set', { teamId: x.id, criterionId, points }, `${x.id}|${criterionId ?? 0}`, points);
+  const addPointsFor = (x, criterionId, delta) => {
+    const cur = cellValue(x.id, criterionId);
+    return act('score:add', { teamId: x.id, criterionId, delta }, `${x.id}|${criterionId ?? 0}`, cur + delta);
   };
+  const setPoints = (criterionId, points) => setPointsFor(tm, criterionId, points);
+  const addPoints = (criterionId, delta) => addPointsFor(tm, criterionId, delta);
   const undo = () => act('score:undo', {});
-  const sendKo = async () => {
+  const sendKo = async (x = tm) => {
     setKoSheet(false);
-    const ack = await act('ko:call', { teamId: tm.id });
+    const ack = await act('ko:call', { teamId: x.id });
     if (ack?.ok) setKoSent(true);
   };
 
@@ -135,7 +144,9 @@ function Pad({ me }) {
 
   const busy = Object.keys(pending).length > 0;
   // Boxes of this team the referee has not chosen yet (separate cards only; a shared counter has none).
-  const missing = state && canScore && state.scorerMode !== 'shared' ? rows.filter((r) => !cellTouched(tm.id, r.id)).length : 0;
+  const missing = state && canScore && state.scorerMode !== 'shared'
+    ? (both ? teams : [tm]).reduce((n, x) => n + rows.filter((r) => !cellTouched(x.id, r.id)).length, 0)
+    : 0;
 
   return (
     <div style={{ minBlockSize: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', maxInlineSize: 600, marginInline: 'auto', position: 'relative' }}>
@@ -169,13 +180,15 @@ function Pad({ me }) {
         </div>
       )}
 
-      <StatusBanner state={state} canRun={canRun} canScore={canScore} view={view} />
+      {!(both && view === 'score' && state) && <StatusBanner state={state} canRun={canRun} canScore={canScore} view={view} />}
 
       {view === 'run' && canRun && <RunPanel me={me} socket={socket} />}
 
       {view === 'score' && state && (
         <>
-          <div style={{ display: 'flex', blockSize: 84 }} role="group">
+          <LayoutSwitch layout={layout} setLayout={setLayout} t={t} />
+          {both && <TotalsStrip teams={teams} th={th} d={d} total={(x, i) => (canScore ? cardTotal(x.id) : state.totals[i].total)} status={open ? t('referee.open') : t(`status.${state.status}`)} winnerId={state.status === 'finished' ? state.winnerTeamId : null} t={t} />}
+          {!both && <div style={{ display: 'flex', blockSize: 84 }} role="group">
             {teams.map((x, i) => {
               const on = i === team;
               const c = i === 0 ? th.a : th.b;
@@ -187,16 +200,35 @@ function Pad({ me }) {
                 </button>
               );
             })}
-          </div>
+          </div>}
 
           {!canScore && <p style={{ padding: '10px 16px 0' }} className="small muted">{t('referee.notScoring')}</p>}
-          {canScore && (
+          {canScore && !both && (
             <div style={{ padding: '10px 16px 0', fontSize: 14, color: 'var(--muted)' }}>
               {t('referee.you', { team: '⁨' + tm.name + '⁩' })}
             </div>
           )}
 
-          {canScore && (
+          {canScore && both && (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, padding: '10px 10px' }}>
+              {rows.map((r) => (
+                <div key={r.id ?? 'counter'} className="card" style={{ padding: 10 }}>
+                  <div className="h" style={{ fontSize: 18, marginBlockEnd: 8, textAlign: 'center' }}><bdi>{r.name}</bdi></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    {teams.map((x, i) => (
+                      <TeamBox key={x.id} r={r} x={x} color={i === 0 ? th.a : th.b} d={d} open={open} t={t}
+                        v={cellValue(x.id, r.id)} touched={cellTouched(x.id, r.id)} isPending={`${x.id}|${r.id ?? 0}` in pending}
+                        useOptions={state.scorerMode !== 'shared' && r.max - r.min <= 10}
+                        onSet={(n) => setPointsFor(x, r.id, n)}
+                        onAdd={(delta) => (state.scorerMode === 'shared' ? addPointsFor(x, r.id, delta) : setPointsFor(x, r.id, cellValue(x.id, r.id) + delta))} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {canScore && !both && (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 14, padding: '12px 16px' }}>
               {rows.map((r) => {
                 const v = cellValue(tm.id, r.id);
@@ -253,7 +285,7 @@ function Pad({ me }) {
           {canScore && (
             <div style={{ background: '#fff', borderBlockStart: '1px solid #dfe2e7', padding: '12px 16px 20px', display: 'flex', flexDirection: 'column', gap: 10, position: 'sticky', insetBlockEnd: 0 }}>
               <div role="status" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
-                <span>{koSent || state.status === 'ko_pending' ? t('referee.koSent') : state.status === 'finished' ? t('referee.finished') : busy ? t('referee.saving') : missing > 0 ? t('referee.cardMissing', { total: formatNumber(cardTotal(tm.id), d), n: formatNumber(missing, d) }) : t('referee.cardTotal', { n: formatNumber(cardTotal(tm.id), d) })}</span>
+                <span>{koSent || state.status === 'ko_pending' ? t('referee.koSent') : state.status === 'finished' ? t('referee.finished') : busy ? t('referee.saving') : both ? (missing > 0 ? t('referee.missingBoth', { n: formatNumber(missing, d) }) : t('referee.allSaved')) : missing > 0 ? t('referee.cardMissing', { total: formatNumber(cardTotal(tm.id), d), n: formatNumber(missing, d) }) : t('referee.cardTotal', { n: formatNumber(cardTotal(tm.id), d) })}</span>
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button type="button" onClick={undo} disabled={!open} style={{ flex: 1, minBlockSize: 52, border: '1px solid var(--ink)' }}>{t('referee.undo')}</button>
@@ -268,9 +300,23 @@ function Pad({ me }) {
           {koSheet && (
             <div style={{ position: 'fixed', inset: 0, background: 'rgba(17,19,24,.55)', display: 'flex', alignItems: 'flex-end', zIndex: 40 }} onClick={() => setKoSheet(false)}>
               <div role="dialog" aria-modal="true" aria-label={t('referee.ko')} onClick={(e) => e.stopPropagation()} style={{ inlineSize: '100%', maxInlineSize: 600, marginInline: 'auto', background: '#fff', padding: '20px 16px 28px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div className="h" style={{ fontSize: 22 }}>{t('referee.koQ', { team: '⁨' + tm.name + '⁩' })}</div>
-                <div style={{ fontSize: 15, color: 'var(--muted)' }}>{t('referee.koSub')}</div>
-                <button type="button" className="h" onClick={sendKo} style={{ minBlockSize: 54, border: 0, background: color, color: '#fff', fontSize: 18 }}>{t('referee.koSend')}</button>
+                {both ? (
+                  <>
+                    <div className="h" style={{ fontSize: 22 }}>{t('referee.koWho')}</div>
+                    <div style={{ fontSize: 15, color: 'var(--muted)' }}>{t('referee.koSub')}</div>
+                    {teams.map((x, i) => (
+                      <button key={x.id} type="button" className="h" onClick={() => sendKo(x)} style={{ minBlockSize: 54, border: 0, background: i === 0 ? th.a : th.b, color: '#fff', fontSize: 18 }}>
+                        {t('referee.koFor', { team: '\u2068' + x.name + '\u2069' })}
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <div className="h" style={{ fontSize: 22 }}>{t('referee.koQ', { team: '⁨' + tm.name + '⁩' })}</div>
+                    <div style={{ fontSize: 15, color: 'var(--muted)' }}>{t('referee.koSub')}</div>
+                    <button type="button" className="h" onClick={() => sendKo()} style={{ minBlockSize: 54, border: 0, background: color, color: '#fff', fontSize: 18 }}>{t('referee.koSend')}</button>
+                  </>
+                )}
                 <button type="button" onClick={() => setKoSheet(false)} style={{ minBlockSize: 48, border: '1px solid var(--ink)' }}>{t('app.cancel')}</button>
               </div>
             </div>
@@ -278,6 +324,80 @@ function Pad({ me }) {
         </>
       )}
       {toast && <div className="toast" role="alert">{toast}</div>}
+    </div>
+  );
+}
+
+// Pad layout switch: both teams together (default) or one team at a time. Remembered on this phone.
+function LayoutSwitch({ layout, setLayout, t }) {
+  return (
+    <div role="group" aria-label={t('referee.layout')} style={{ display: 'flex', gap: 6, padding: '8px 10px 0', justifyContent: 'flex-end', alignItems: 'center' }}>
+      <span className="small muted" style={{ marginInlineEnd: 'auto' }}>{t('referee.layout')}</span>
+      {['both', 'one'].map((v) => (
+        <button key={v} type="button" aria-pressed={layout === v} onClick={() => setLayout(v)} className="btn-sm"
+          style={{ border: '1px solid var(--ink)', background: layout === v ? 'var(--ink)' : '#fff', color: layout === v ? '#fff' : 'var(--ink)', padding: '4px 10px', fontSize: 13 }}>
+          {t(`referee.layout_${v}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Both teams' totals in one slim row (replaces the big team switcher in the both-teams layout).
+function TotalsStrip({ teams, th, d, total, status, winnerId, t }) {
+  return (
+    <div style={{ padding: '8px 10px 0' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {teams.map((x, i) => (
+          <div key={x.id} style={{ background: i === 0 ? th.a : th.b, color: '#fff', padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 8, minInlineSize: 0 }}>
+            <bdi className="h grow" style={{ fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{winnerId === x.id ? '★ ' : ''}{x.name}</bdi>
+            <span className="num" style={{ fontSize: 26, lineHeight: 1 }}>{formatNumber(total(x, i), d)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="small muted" style={{ textAlign: 'center', marginBlockStart: 4 }}>{status}</div>
+    </div>
+  );
+}
+
+// One team's half of a criterion box: − value + (or the point options), then the quick-add buttons.
+function TeamBox({ r, x, color, d, open, t, v, touched, isPending, useOptions, onSet, onAdd }) {
+  return (
+    <div style={{ minInlineSize: 0, borderBlockStart: `4px solid ${color}`, paddingBlockStart: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 4, alignItems: 'baseline' }}>
+        <bdi className="h" style={{ fontSize: 14, color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.shortName || x.name}</bdi>
+        <span style={{ fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', color: isPending ? 'var(--warn)' : touched ? 'var(--ok)' : 'var(--muted)' }}>{isPending ? t('referee.saving') : touched ? '✓' : t('referee.notSet')}</span>
+      </div>
+      {useOptions ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 4 }} dir="ltr">
+          {Array.from({ length: r.max - r.min + 1 }, (_, i) => r.min + i).map((n) => {
+            const on = touched && v === n;
+            return (
+              <button key={n} type="button" className="num" disabled={!open} aria-pressed={on} aria-label={`${x.name} ${r.name} ${n}`} onClick={() => onSet(n)}
+                style={{ padding: 0, blockSize: 46, border: `1px solid ${on ? color : 'var(--line-2)'}`, background: on ? color : '#fff', color: on ? '#fff' : 'var(--ink)', fontSize: 20 }}>
+                {formatNumber(n, d)}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', gap: 4, alignItems: 'stretch' }} dir="ltr">
+          <button type="button" className="num" disabled={!open || v <= r.min} aria-label={`${x.name} −1`} onClick={() => onAdd(-1)} style={{ inlineSize: 40, blockSize: 56, fontSize: 26, background: '#fff', flex: 'none' }}>−</button>
+          <div className="num grow" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, background: '#fff', border: '1px solid var(--line-2)', minInlineSize: 0 }}>{formatNumber(v, d)}</div>
+          <button type="button" className="num" disabled={!open || v >= r.max} aria-label={`${x.name} +1`} onClick={() => onAdd(1)} style={{ inlineSize: 52, blockSize: 56, fontSize: 28, border: 0, background: color, color: '#fff', flex: 'none' }}>+</button>
+        </div>
+      )}
+      {r.quickAdds?.map((q, i) => {
+        const next = v + q.points;
+        const can = open && next >= r.min && next <= r.max;
+        return (
+          <button key={i} type="button" disabled={!can} onClick={() => onAdd(q.points)} aria-label={`${x.name} ${q.label} ${q.points > 0 ? '+' : ''}${q.points}`}
+            style={{ minBlockSize: 50, padding: '4px 6px', border: `2px solid ${color}`, background: '#fff', color: 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, lineHeight: 1.1 }}>
+            <span className="num" dir="ltr" style={{ fontSize: 22, color }}>{q.points > 0 ? '+' : '−'}{formatNumber(Math.abs(q.points), d)}</span>
+            {q.label && <span style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minInlineSize: 0 }}><bdi>{q.label}</bdi></span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

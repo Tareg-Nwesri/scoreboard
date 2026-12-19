@@ -359,7 +359,14 @@
       "score": "Scoring",
       "run": "Run fight"
     },
-    "cardMissing": "Card total {total} · {n} not chosen yet"
+    "cardMissing": "Card total {total} · {n} not chosen yet",
+    "layout": "Scoring view",
+    "layout_both": "Both teams",
+    "layout_one": "One team",
+    "missingBoth": "{n} boxes not chosen yet",
+    "allSaved": "Everything is saved",
+    "koWho": "KO for which team?",
+    "koFor": "For {team}"
   },
   "public": {
     "live": "Live",
