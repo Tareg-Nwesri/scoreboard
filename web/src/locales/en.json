@@ -320,7 +320,17 @@
     "backupLast": "Last good copy",
     "backupRows": "{n} rows",
     "backupFailing": "The last try failed; it retries by itself. Live scoring is not affected.",
-    "backupNow": "Copy now"
+    "backupNow": "Copy now",
+    "onAir": "On-air event",
+    "onAirThis": "This event is on air now.",
+    "onAirOther": "On air now: {name}",
+    "onAirNone": "None picked yet, so the newest event is used.",
+    "onAirMake": "Put this event on air",
+    "onAirHelp": "OBS links with \"current\" and the OBS bridge follow the on-air event and switch by themselves when you change it. No link or config edits needed.",
+    "onAirBar": "Bar",
+    "onAirFull": "Full screen",
+    "onAirDraw": "Draw wheel",
+    "onAirBoard": "Leaderboard"
   },
   "referee": {
     "title": "Match {n} · Your card",

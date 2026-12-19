@@ -36,7 +36,7 @@ Safety rules built in:
 1. OBS → Tools → WebSocket Server Settings → **Enable WebSocket server**, port 4455, **Enable Authentication**, Show Connect Info → copy the password.
 2. In this folder: `copy config.example.json config.json`, then edit `config.json`:
    - `scoreboard.url`: `http://localhost:3000` (scoreboard on this PC) or `https://<subdomain>` (VPS)
-   - `scoreboard.slug`: the event slug (Admin → Events)
+   - `scoreboard.slug`: leave it as `current`: the bridge then follows the **on-air event** you pick in the scoreboard's Admin → Settings, and switches by itself when you pick another one. Put an event slug here only to pin the bridge to one event.
    - `obs.password`: the password from step 1
 3. `npm install` in this folder (needs internet once).
 4. Double-click `start-obs-bridge.cmd` in the scoreboard folder. Keep the window open; it logs every decision.

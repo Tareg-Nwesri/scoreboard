@@ -21,6 +21,7 @@ import { useLeaderboard } from '../hooks/useLeaderboard.js';
 import { buzz } from '../lib/buzzer.js';
 import { themeOf } from '../lib/theme.js';
 import '../styles/motion.css';
+import { useFollowOnAir } from '../hooks/useFollowOnAir.js';
 
 const OUT_MS = 450;
 const FINAL_MS = 5000; // final points of both teams
@@ -116,6 +117,7 @@ function useObsEntrance(delayMs) {
 
 export default function Overlay() {
   const { slug } = useParams();
+  useFollowOnAir(slug);
   const [params] = useSearchParams();
   const { live, match } = usePublic(slug, 'overlay');
   const fixedLayout = params.get('layout');

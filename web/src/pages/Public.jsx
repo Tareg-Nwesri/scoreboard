@@ -8,9 +8,11 @@ import Logo from '../components/Logo.jsx';
 import WinnerCard from '../components/WinnerCard.jsx';
 import { formatNumber } from '../lib/format.js';
 import { themeOf } from '../lib/theme.js';
+import { useFollowOnAir } from '../hooks/useFollowOnAir.js';
 
 export default function Public({ compact = false }) {
   const { slug } = useParams();
+  useFollowOnAir(slug);
   const [params] = useSearchParams();
   const { live, match, viewers, error } = usePublic(slug, compact ? 'embed' : 'viewer');
   const { t, setLang } = useI18n();

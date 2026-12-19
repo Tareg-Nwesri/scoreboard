@@ -8,6 +8,7 @@ import { useDrawSpin } from '../hooks/useDrawSpin.js';
 import SpinWheel from '../components/SpinWheel.jsx';
 import DrawPairs from '../components/DrawPairs.jsx';
 import { themeOf } from '../lib/theme.js';
+import { useFollowOnAir } from '../hooks/useFollowOnAir.js';
 
 function useScale() {
   const [s, setS] = useState(1);
@@ -22,6 +23,7 @@ function useScale() {
 
 export default function DrawScreen({ obs = false }) {
   const { slug } = useParams();
+  useFollowOnAir(slug);
   const [params] = useSearchParams();
   const { t, setLang } = useI18n();
   const [data, setData] = useState(null);

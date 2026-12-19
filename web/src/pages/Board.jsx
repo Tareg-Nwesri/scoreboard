@@ -7,9 +7,11 @@ import { useI18n } from '../i18n.js';
 import Logo from '../components/Logo.jsx';
 import LeaderboardTable from '../components/LeaderboardTable.jsx';
 import { themeOf } from '../lib/theme.js';
+import { useFollowOnAir } from '../hooks/useFollowOnAir.js';
 
 export default function Board({ obs = false }) {
   const { slug } = useParams();
+  useFollowOnAir(slug);
   const [params, setParams] = useSearchParams();
   const dayId = params.get('day') ? Number(params.get('day')) : null;
   const { data, error } = useLeaderboard(slug, dayId);

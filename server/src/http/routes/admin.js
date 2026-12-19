@@ -14,7 +14,8 @@ import { planImport, applyImport, summarize } from '../../services/teamImport.js
 import { sendLeaderboardChanged } from '../../realtime/bus.js';
 import { mirrorStatus, runMirror } from '../../services/mirror.js';
 import * as draw from '../../services/draw.js';
-import { sendDraw } from '../../realtime/bus.js';
+import { sendDraw, sendOnAirChanged } from '../../realtime/bus.js';
+import { chosenOnAirId, onAirEvent, setOnAir } from '../../services/onAir.js';
 
 const router = Router();
 const admin = requireRole('admin');
@@ -75,6 +76,21 @@ router.post('/events', admin, async (req, res) => {
     if (isUnique(e)) throw new AppError('SLUG_TAKEN');
     throw e;
   }
+});
+
+// The on-air event (what OBS, the bridge and the "current" links follow).
+const onAirView = async () => {
+  const knex = k();
+  const { event, chosen } = await onAirEvent(knex);
+  return { chosenId: await chosenOnAirId(knex), event: event ? { id: event.id, slug: event.slug, name: event.name } : null, chosen };
+};
+router.get('/settings/on-air', admin, async (_req, res) => res.json(await onAirView()));
+router.put('/settings/on-air', admin, async (req, res) => {
+  const { eventId } = S.OnAir.parse(req.body);
+  await setOnAir(k(), eventId);
+  const view = await onAirView();
+  sendOnAirChanged(view.event);
+  res.json(view);
 });
 
 // Backup copy to the home server: status, and a "copy now" button.

@@ -53,6 +53,7 @@ export default function Settings() {
 
   return (
     <Page title={t('settings.title')} actions={<a className="btn-ghost" href={`/api/events/${event.id}/results.csv`} style={{ padding: '10px 16px', textDecoration: 'none', border: '1px solid var(--line-2)', background: '#fff', fontWeight: 600 }}>{t('settings.export')}</a>}>
+      <OnAir event={event} t={t} />
       <form className="card stack" onSubmit={save} style={{ maxInlineSize: 720 }}>
         <Field label={t('settings.name')}><input className="in" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={120} /></Field>
         <Field label={t('settings.slug')}><input className="in" dir="ltr" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} pattern="[a-z0-9-]{2,40}" required /></Field>
@@ -87,6 +88,52 @@ export default function Settings() {
       </form>
       <BackupCopy t={t} />
     </Page>
+  );
+}
+
+// The on-air event: OBS links with "current" and the OBS bridge follow it, so switching events
+// needs no URL or config edits.
+function OnAir({ event, t }) {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  useEffect(() => {
+    get('/settings/on-air').then(setSt).catch(setErr);
+  }, [event.id]);
+  if (!st) return <ErrorLine error={err} t={t} />;
+  const isThis = st.chosen && st.event?.id === event.id;
+  const choose = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      setSt(await put('/settings/on-air', { eventId: event.id }));
+    } catch (ex) {
+      setErr(ex);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const base = window.location.origin;
+  const links = [['onAirBar', '/overlay/current?layout=bar'], ['onAirFull', '/overlay/current?layout=full'], ['onAirDraw', '/overlay/current/draw'], ['onAirBoard', '/overlay/current/board']];
+  return (
+    <section className="card stack" style={{ maxInlineSize: 720, borderInlineStart: `6px solid ${isThis ? 'var(--ok)' : 'var(--line-2)'}` }}>
+      <h2 style={{ margin: 0, fontSize: 16 }}>{t('settings.onAir')}</h2>
+      {isThis ? (
+        <div style={{ fontWeight: 700, color: 'var(--ok)' }}>{t('settings.onAirThis')}</div>
+      ) : (
+        <>
+          <div>{st.chosen && st.event ? t('settings.onAirOther', { name: st.event.name }) : t('settings.onAirNone')}</div>
+          <div><button type="button" className="btn" disabled={busy} onClick={choose}>{t('settings.onAirMake')}</button></div>
+        </>
+      )}
+      <div className="small muted">{t('settings.onAirHelp')}</div>
+      <div className="stack" style={{ gap: 4 }}>
+        {links.map(([k, path]) => (
+          <div key={k} className="small">{t(`settings.${k}`)}: <code dir="ltr" style={{ userSelect: 'all' }}>{base + path}</code></div>
+        ))}
+      </div>
+      <ErrorLine error={err} t={t} />
+    </section>
   );
 }
 

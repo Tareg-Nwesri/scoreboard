@@ -5,14 +5,14 @@ import { eventView, loadMatchState, toPublicState, teamView } from '../../servic
 import { matchTotals, cardsOf } from '../../services/totals.js';
 import { leaderboard } from '../../services/leaderboard.js';
 import { drawView } from '../../services/draw.js';
+import { eventBySlug, onAirEvent } from '../../services/onAir.js';
 
 const router = Router();
 const started = Date.now();
 
 export async function livePayload(slug) {
   const knex = getKnex();
-  const e = await knex('events').where({ slug }).first();
-  if (!e) throw new AppError('NOT_FOUND');
+  const e = await eventBySlug(knex, slug);
   const onScreen = e.on_screen_match_id ? toPublicState(await loadMatchState(knex, e.on_screen_match_id)) : null;
   const teams = Object.fromEntries((await knex('teams').where({ event_id: e.id })).map((t) => [t.id, teamView(t)]));
   const matches = await knex('matches').where({ event_id: e.id }).whereNot({ status: 'cancelled' }).orderBy(['order_no', 'id']);
@@ -41,9 +41,16 @@ export async function livePayload(slug) {
   };
 }
 
+// Which event is on air (chosen in Admin > Settings). The OBS bridge polls this.
+router.get('/live-current', async (_req, res) => {
+  const { event, chosen } = await onAirEvent(getKnex());
+  if (!event) throw new AppError('NOT_FOUND');
+  res.set('Cache-Control', 'no-store');
+  res.json({ id: event.id, slug: event.slug, name: event.name, chosen });
+});
+
 router.get('/live/:slug/draw', async (req, res) => {
-  const e = await getKnex()('events').where({ slug: req.params.slug }).first();
-  if (!e) throw new AppError('NOT_FOUND');
+  const e = await eventBySlug(getKnex(), req.params.slug);
   const ev = eventView(e);
   res.set('Cache-Control', 'no-store');
   res.json({ event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme }, draw: await drawView(e.id) });
@@ -57,8 +64,7 @@ router.get('/live/:slug', async (req, res) => {
 // Daily leaderboard for public pages and OBS. ?day=<id> shows a saved day.
 export async function boardPayload(slug, dayId = null) {
   const knex = getKnex();
-  const e = await knex('events').where({ slug }).first();
-  if (!e) throw new AppError('NOT_FOUND');
+  const e = await eventBySlug(knex, slug);
   const ev = eventView(e);
   return {
     event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme },

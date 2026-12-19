@@ -312,10 +312,23 @@ function accept(next, source) {
   if (action) run(action, next);
 }
 
+// scoreboard.slug "current" (or left out) = follow the on-air event chosen in Admin > Settings.
+const slug = cfg.scoreboard.slug || 'current';
+const following = slug === 'current';
+
 async function loadLive() {
-  const res = await fetch(`${cfg.scoreboard.url}/api/live/${encodeURIComponent(cfg.scoreboard.slug)}`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`scoreboard answered ${res.status} for slug "${cfg.scoreboard.slug}"`);
+  const res = await fetch(`${cfg.scoreboard.url}/api/live/${encodeURIComponent(slug)}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(following ? `scoreboard answered ${res.status} (no on-air event yet? pick one in Admin > Settings)` : `scoreboard answered ${res.status} for slug "${slug}"`);
   return res.json();
+}
+
+// Start (or restart) following an event: take its current state as the baseline, never act on it.
+function baseline(live) {
+  onScreenId = live.onScreen?.matchId ?? null;
+  current = live.onScreen ?? null;
+  if (current) clips.setMatch(current.matchId, labelOf(current));
+  st.status = current?.status ?? '';
+  refresh();
 }
 
 async function connectScoreboard() {
@@ -329,18 +342,27 @@ async function connectScoreboard() {
       await sleep(3000);
     }
   }
-  log(`scoreboard: event "${live.event.name}" (id ${live.event.id})`);
-  onScreenId = live.onScreen?.matchId ?? null;
-  current = live.onScreen ?? null; // baseline: never act on the state we find at start-up
-  if (current) clips.setMatch(current.matchId, labelOf(current));
-  st.status = current?.status ?? '';
+  let eventId = live.event.id;
+  log(`scoreboard: event "${live.event.name}" (id ${eventId})${following ? ' (on-air event from Admin > Settings)' : ''}`);
+  baseline(live);
 
   const socket = io(cfg.scoreboard.url, { path: '/socket.io', transports: ['websocket'], reconnectionDelayMax: 3000 });
-  socket.on('connect', () => {
+  socket.on('connect', async () => {
     st.scoreboard = true;
     refresh();
     log('scoreboard live feed connected');
-    socket.emit('join', { room: `event:${live.event.id}:public`, client: 'overlay' }, (ack) => {
+    if (following) {
+      // The on-air event may have changed while we were away.
+      try {
+        const l = await loadLive();
+        if (l.event.id !== eventId) {
+          eventId = l.event.id;
+          log(`on-air event is now "${l.event.name}" (id ${eventId})`);
+          baseline(l);
+        }
+      } catch {}
+    }
+    socket.emit('join', { room: `event:${eventId}:public`, client: 'overlay' }, (ack) => {
       if (!ack?.ok) return log('join failed', ack?.error ?? '');
       if (ack.match && ack.match.matchId !== onScreenId) {
         onScreenId = ack.match.matchId;
@@ -356,6 +378,19 @@ async function connectScoreboard() {
     log('scoreboard live feed lost; reconnecting');
   });
   socket.on('match:state', (s) => accept(s, 'live'));
+  // The admin picked another on-air event: switch to it (rooms are per event, so reconnect).
+  socket.on('onair:changed', async (ev) => {
+    if (!following || !ev || ev.id === eventId) return;
+    try {
+      const l = await loadLive();
+      eventId = l.event.id;
+      log(`on-air event changed: now "${l.event.name}" (id ${eventId})`);
+      baseline(l);
+      socket.disconnect().connect();
+    } catch (e) {
+      log('switching to the new on-air event failed:', e.message);
+    }
+  });
   socket.on('screen:changed', async ({ matchId }) => {
     onScreenId = matchId ?? null;
     current = null;

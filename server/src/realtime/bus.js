@@ -75,3 +75,9 @@ export async function sendLeaderboardChanged(eventId) {
   mirrorEventChanged(eventId, { live: false, board: true }).catch(() => {});
   setTimeout(() => mirrorEmit(`event:${eventId}:public`, 'leaderboard:changed', { eventId }), 1500);
 }
+
+// The on-air event changed: pages opened with the "current" link reload to follow it.
+export function sendOnAirChanged(info) {
+  if (!io) return;
+  io.emit('onair:changed', info);
+}

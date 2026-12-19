@@ -13,7 +13,7 @@ export const Theme = z.object({ teamA: color, teamB: color, centre: color }).par
 
 export const EventCreate = z.object({
   name: z.string().trim().min(1).max(120),
-  slug: z.string().regex(/^[a-z0-9-]{2,40}$/),
+  slug: z.string().regex(/^[a-z0-9-]{2,40}$/).refine((v) => v !== 'current', 'reserved'), // "current" = the on-air event
   language: z.enum(['ar', 'en']).default('ar'),
   digits: z.enum(['latin', 'arabic']).default('latin'),
   pointsMode: z.enum(['criteria', 'counter']).default('criteria'),
@@ -120,3 +120,5 @@ export const TeamImport = z.object({
     keyFromName: z.boolean().optional(),
   }).passthrough()).min(1).max(500),
 });
+
+export const OnAir = z.object({ eventId: z.number().int().positive().nullable() });
