@@ -239,6 +239,22 @@ export async function reopen(trx, match, actor) {
   };
 }
 
+// Abort a fight: nothing of it counts. Scores go back to zero (unchosen), the clock to full,
+// it leaves the screen and waits in the queue at its place. Logged as 'cancel' with abort: true
+// (score_events.kind can't take new kinds); score undo never reaches back past it.
+export async function abort(trx, match, actor) {
+  move(match, 'match:abort', actor);
+  const t = now();
+  await trx('score_cells').where({ match_id: match.id }).update({ points: 0, touched: false, updated_at: t });
+  await trx('matches').where({ id: match.id }).update({
+    status: 'scheduled', winner_team_id: null, win_method: null, finished_at: null, started_at: null,
+    ko_pending_team_id: null, status_before_ko: null, timer_started_at: null,
+    timer_remaining_ms: match.timer_length_ms, updated_at: t,
+  });
+  await trx('events').where({ id: match.event_id, on_screen_match_id: match.id }).update({ on_screen_match_id: null, updated_at: t });
+  return { kind: 'cancel', payload: { abort: true, from: match.status }, screenChanged: true };
+}
+
 export async function cancel(trx, match, actor) {
   move(match, 'match:cancel', actor);
   await assertNotFeeding(trx, match);

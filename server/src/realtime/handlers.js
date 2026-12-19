@@ -30,6 +30,7 @@ const ACTIONS = {
   'match:finish': { schema: S.Finish, roles: ['operator', 'admin', 'runner'], run: matches.finish },
   'match:pickWinner': { schema: S.PickWinner, roles: ['admin', 'runner'], run: matches.pickWinner },
   'match:cancel': { schema: S.Plain, roles: ['admin'], run: matches.cancel },
+  'match:abort': { schema: S.Plain, roles: ['admin', 'operator', 'runner'], run: matches.abort },
   'match:reopen': { schema: S.Plain, roles: ['admin', 'runner'], run: matches.reopen },
 };
 

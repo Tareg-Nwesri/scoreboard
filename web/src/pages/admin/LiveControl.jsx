@@ -306,6 +306,7 @@ export function describe(e, t, teamsById) {
   const team = cell ? teamsById[cell.teamId]?.name : null;
   const pts = cell ? (e.kind === 'add' ? (e.payload.delta > 0 ? `+${e.payload.delta}` : e.payload.delta) : cell.new) : '';
   if (e.kind === 'undo' && e.payload?.reopen) return t('kinds.reopen');
+  if (e.kind === 'cancel' && e.payload?.abort) return t('kinds.abort');
   let text = t(`kinds.${e.kind}`, { pts });
   if (team && ['set', 'add', 'correct'].includes(e.kind)) text += ` · ${team}`;
   if (e.kind === 'ko_call' && e.payload?.teamId) text += ` · ${teamsById[e.payload.teamId]?.name ?? ''}`;
@@ -405,6 +406,8 @@ function FinishBox({ state, isAdmin, act, needForce, d }) {
         </>
       )}
       {tied && !isAdmin && <span className="small muted">{t('live.tieAdmin')}</span>}
+      <button type="button" className="btn-ghost" style={{ borderColor: 'var(--red)', color: 'var(--red-ink, #b3172a)' }}
+        onClick={() => window.confirm(t('live.abortQ')) && act('match:abort')}>{t('live.abort')}</button>
     </section>
   );
 }

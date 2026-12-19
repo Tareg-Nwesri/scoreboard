@@ -17,6 +17,8 @@ export const TRANSITIONS = [
   { from: ['judging'], action: 'match:pickWinner', to: 'finished', who: ['admin', 'runner'] },
   { from: ['finished', 'cancelled'], action: 'match:clear', to: null, who: ['operator', 'admin', 'runner'] }, // takes it off the screen, status unchanged
   { from: ['finished'], action: 'match:reopen', to: 'judging', who: ['admin', 'runner'] }, // undo the result, decide again
+  // Abort: the fight doesn't count; scores and clock cleared, back in the queue to be fought again.
+  { from: ['on_screen', 'running', 'paused', 'ko_pending', 'judging'], action: 'match:abort', to: 'scheduled', who: ['admin', 'operator', 'runner'] },
   { from: ['scheduled', 'on_screen'], action: 'match:cancel', to: 'cancelled', who: ['admin'] },
 ];
 

@@ -158,7 +158,9 @@
     "dockOpenFull": "Full control panel",
     "noMatchBoard": "No match right now. Pick \"Leaderboard\" to show today's ranking full screen.",
     "reopen": "Reopen fight",
-    "reopenQ": "Undo this fight's result and put it back on screen at \"time up\"? Scores stay; you can correct them and announce the result again."
+    "reopenQ": "Undo this fight's result and put it back on screen at \"time up\"? Scores stay; you can correct them and announce the result again.",
+    "abort": "Abort fight (doesn't count)",
+    "abortQ": "Abort this fight? Scores and clock are cleared, it doesn't count, and it goes back to the fights queue to be fought again."
   },
   "matches": {
     "add": "Add to schedule",
@@ -294,7 +296,8 @@
     "finish": "finished the match",
     "pick_winner": "picked the winner",
     "cancel": "cancelled the match",
-    "reopen": "Fight reopened (result undone)"
+    "reopen": "Fight reopened (result undone)",
+    "abort": "Fight aborted, back in the queue"
   },
   "settings": {
     "title": "Event settings",
