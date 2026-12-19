@@ -108,6 +108,12 @@ export const Join = z.object({
   viewerId: z.string().max(64).optional(),
 });
 export const Sync = z.object({ matchId: id, version: z.number().int().min(0).optional() });
+export const ScoreAdjustment = z.object({
+  teamId: z.number().int().positive(),
+  points: z.number().min(-10000).max(10000).optional(),
+  setTotal: z.number().min(-10000).max(100000).optional(),
+  note: z.string().trim().max(80).nullable().optional(),
+}).refine((b) => (b.points == null) !== (b.setTotal == null), { message: 'points or setTotal' });
 export const LeaderboardReset = z.object({ dayId: z.number().int().positive().optional(), label: z.string().trim().max(60).nullable().optional() });
 export const TeamImport = z.object({
   dryRun: z.boolean().default(true),

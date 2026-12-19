@@ -380,6 +380,28 @@
     "refereeCheck": "Referee check",
     "finalResult": "Final result"
   },
+  "manual": {
+    "title": "Manual points",
+    "body": "Add or take away points without a fight. They are added to fight points on today's leaderboard and show on every screen at once.",
+    "note": "Reason (optional)",
+    "notePlaceholder": "e.g. Design award",
+    "fights": "Fights",
+    "manual": "Manual",
+    "total": "Total",
+    "change": "Points",
+    "add": "Add",
+    "setTotal": "Set total",
+    "setTotalHint": "Make today's total exactly this number (the difference is saved as a manual entry)",
+    "amountFor": "Points for {team}",
+    "plusOne": "Add 1 point to {team}",
+    "minusOne": "Take 1 point from {team}",
+    "saved": "Saved: {team}",
+    "entries": "Today's manual entries",
+    "noEntries": "No manual points today.",
+    "undo": "Undo",
+    "open": "Manual points",
+    "close": "Hide manual points"
+  },
   "board": {
     "koShort": "KO",
     "title": "Leaderboard",
@@ -449,6 +471,7 @@
   },
   "errors": {
     "DAY_ALREADY_RESET": "This day was already reset.",
+    "DAY_CLOSED": "This day is saved and can no longer be changed.",
     "VALIDATION": "Some fields are not valid.",
     "UNAUTHENTICATED": "Please sign in.",
     "LINK_INACTIVE": "This link no longer works. Ask the admin for a new one.",

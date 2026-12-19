@@ -199,7 +199,7 @@ export default function Overlay() {
     return (
       <div key={fxKey} className={fx} style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ transform: `scale(${scale})` }}>
-          <LeaderboardPanel data={board} top={Number(params.get('top')) || 8} t={t} lang={uiLang} stagger={animate} />
+          <LeaderboardPanel data={board} top={Number(params.get('top')) || null} t={t} lang={uiLang} stagger={animate} />
         </div>
       </div>
     );

@@ -60,4 +60,19 @@ describe('referee who runs fights (canRun)', () => {
     r.close();
     p.close();
   });
+
+  it('chooses what the overlay shows, like the admin; a plain referee cannot', async () => {
+    const s = await seedEvent(agent, { referees: 2 });
+    const [runner, plain] = s.refs;
+    await agent.put(`/api/events/${s.ev.id}/staff/${runner.id}`).send({ canRun: true }).expect(200);
+    const rl = await staffLogin(srv.url, runner.link);
+    const pl = await staffLogin(srv.url, plain.link);
+    const hdr = (l) => ({ cookie: l.cookie, 'x-staff-id': String(l.staff.id) });
+    await request(srv.app).put(`/api/events/${s.ev.id}/full-view`).set(hdr(rl)).send({ fullView: 'leaderboard' }).expect(204);
+    await request(srv.app).put(`/api/events/${s.ev.id}/overlay`).set(hdr(rl)).send({ overlayLayout: 'bar' }).expect(204);
+    const live = (await request(srv.app).get(`/api/live/${s.ev.slug}`).expect(200)).body.event;
+    expect([live.fullView, live.overlayLayout]).toEqual(['leaderboard', 'bar']);
+    await request(srv.app).put(`/api/events/${s.ev.id}/full-view`).set(hdr(pl)).send({ fullView: 'off' }).expect(403);
+    await request(srv.app).put(`/api/events/${s.ev.id}/overlay`).set(hdr(pl)).send({ overlayLayout: 'full' }).expect(403);
+  });
 });

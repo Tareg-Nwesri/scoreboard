@@ -143,6 +143,38 @@ function Live({ event, socket, role, reloadEvent, dock }) {
   const base = location.origin;
   const isLive = state && ['running', 'paused', 'ko_pending', 'judging'].includes(state.status);
 
+  // The on-air switches (what OBS shows) work with or without a match (e.g. leaderboard between
+  // matches). Admin and operator have them on top; a referee running fights from the pad has them
+  // below the fight steps.
+  const onAirCard = (
+    <section className="card stack">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>{t('live.onAir')}</h2>
+        <div role="group" style={{ display: 'flex', flexWrap: 'wrap', border: '1px solid var(--ink)' }}>
+          {['full', 'bar'].map((l) => (
+            <button key={l} type="button" aria-pressed={event.overlayLayout === l} onClick={() => setLayout(l)} style={{ border: 0, background: event.overlayLayout === l ? 'var(--ink)' : '#fff', color: event.overlayLayout === l ? '#fff' : 'var(--ink)' }}>{t(`live.layout.${l}`)}</button>
+          ))}
+        </div>
+      </div>
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <span className="small" style={{ fontWeight: 600 }}>{t('live.fullView.title')}</span>
+        <div role="group" aria-label={t('live.fullView.title')} style={{ display: 'flex', flexWrap: 'wrap', border: '1px solid var(--ink)' }}>
+          {['auto', 'match', 'leaderboard', 'off'].map((v) => {
+            const on = v === 'off' ? offScreen : !offScreen && (event.fullView ?? 'auto') === v;
+            const bg = on ? (v === 'off' ? 'var(--red)' : 'var(--ink)') : '#fff';
+            return <button key={v} type="button" aria-pressed={on} onClick={() => setFullView(v)} style={{ border: 0, background: bg, color: on ? '#fff' : 'var(--ink)' }}>{t(`live.fullView.${v}`)}</button>;
+          })}
+        </div>
+      </div>
+      {offScreen
+        ? <div className="small" style={{ fontWeight: 600, color: 'var(--red-ink)' }}>{t('live.fullView.offNote')}</div>
+        : <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
+      {!state && <div className="small" style={{ fontWeight: 600 }}>{t('live.noMatchBoard')}</div>}
+      <MiniBoard board={board} th={th} d={d} lang={lang} dim={offScreen} />
+      <div className="small muted">{offScreen ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
+    </section>
+  );
+
   return (
     <div className={dock ? 'live-dock' : undefined} style={{ display: 'flex', flexWrap: 'wrap', gap: dock ? 10 : 20 }}>
       <main style={{ flex: '999 1 620px', minInlineSize: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -167,35 +199,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           <NewFight event={event} step onCreated={async (m) => { await loadMatches(); await show(m); }} />
         )}
 
-        {/* The on-air switches work with or without a match (e.g. leaderboard between matches). */}
-        {!isRunner && (
-          <section className="card stack">
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>{t('live.onAir')}</h2>
-              <div role="group" style={{ display: 'flex', border: '1px solid var(--ink)' }}>
-                {['full', 'bar'].map((l) => (
-                  <button key={l} type="button" aria-pressed={event.overlayLayout === l} onClick={() => setLayout(l)} style={{ border: 0, background: event.overlayLayout === l ? 'var(--ink)' : '#fff', color: event.overlayLayout === l ? '#fff' : 'var(--ink)' }}>{t(`live.layout.${l}`)}</button>
-                ))}
-              </div>
-            </div>
-            <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-              <span className="small" style={{ fontWeight: 600 }}>{t('live.fullView.title')}</span>
-              <div role="group" aria-label={t('live.fullView.title')} style={{ display: 'flex', border: '1px solid var(--ink)' }}>
-                {['auto', 'match', 'leaderboard', 'off'].map((v) => {
-                  const on = v === 'off' ? offScreen : !offScreen && (event.fullView ?? 'auto') === v;
-                  const bg = on ? (v === 'off' ? 'var(--red)' : 'var(--ink)') : '#fff';
-                  return <button key={v} type="button" aria-pressed={on} onClick={() => setFullView(v)} style={{ border: 0, background: bg, color: on ? '#fff' : 'var(--ink)' }}>{t(`live.fullView.${v}`)}</button>;
-                })}
-              </div>
-            </div>
-            {offScreen
-              ? <div className="small" style={{ fontWeight: 600, color: 'var(--red-ink)' }}>{t('live.fullView.offNote')}</div>
-              : <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
-            {!state && <div className="small" style={{ fontWeight: 600 }}>{t('live.noMatchBoard')}</div>}
-            <MiniBoard board={board} th={th} d={d} lang={lang} dim={offScreen} />
-            <div className="small muted">{offScreen ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
-          </section>
-        )}
+        {!isRunner && onAirCard}
 
         {state?.status === 'ko_pending' && (
           <section role="alert" style={{ background: 'var(--ink)', color: '#fff', padding: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
@@ -243,6 +247,8 @@ function Live({ event, socket, role, reloadEvent, dock }) {
         {state && <CardsTable state={state} online={online} isAdmin={canDecide} d={d} th={th} onCorrect={(c) => setModal(c)} />}
 
         {!isRunner && state?.status === 'judging' && <FinishBox state={state} isAdmin={canDecide} act={act} needForce={needForce} d={d} />}
+
+        {isRunner && onAirCard}
       </main>
 
       <aside style={{ flex: '1 1 300px', minInlineSize: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>

@@ -7,6 +7,8 @@ import { useI18n } from '../i18n.js';
 import { useSocket } from '../hooks/useSocket.js';
 import ConnectionBadge, { OfflineBanner } from '../components/ConnectionBadge.jsx';
 import LiveControl from './admin/LiveControl.jsx';
+import ManualPoints from '../components/ManualPoints.jsx';
+import { useToast } from '../hooks/useToast.js';
 
 
 
@@ -16,6 +18,8 @@ export default function Operator() {
   const [me, setMe] = useState(null);
   const [error, setError] = useState(null);
   const [event, setEvent] = useState(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [toast, showToast] = useToast();
 
   useEffect(() => {
     openStaffLink(secret, '/op')
@@ -71,7 +75,14 @@ export default function Operator() {
       <OfflineBanner status={status} />
       <div style={{ maxInlineSize: 1240, marginInline: 'auto', padding: 20 }}>
         <LiveControl event={event} socket={socket} role="operator" reloadEvent={reloadEvent} />
+        <div style={{ marginBlockStart: 20 }}>
+          <button type="button" className={manualOpen ? 'btn-ghost' : 'btn'} aria-expanded={manualOpen} onClick={() => setManualOpen((v) => !v)}>
+            {manualOpen ? t('manual.close') : t('manual.open')}
+          </button>
+          {manualOpen && <div className="card" style={{ marginBlockStart: 12 }}><ManualPoints event={event} socket={socket} onToast={showToast} /></div>}
+        </div>
       </div>
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }

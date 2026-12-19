@@ -1,5 +1,5 @@
 // Public leaderboard (/board/:slug) and its OBS version (/overlay/:slug/board, transparent).
-// ?day=<id> opens a saved day; ?top=N limits the OBS list; ?lang=en overrides the language.
+// ?day=<id> opens a saved day; ?top=N limits the OBS list (default: every team); ?lang=en overrides the language.
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useLeaderboard, dayTitle, dayDate } from '../hooks/useLeaderboard.js';
@@ -23,14 +23,14 @@ export default function Board({ obs = false }) {
   useEffect(() => {
     if (data) document.title = `${t('board.title')} · ${data.event.name}`;
   }, [data, t]);
-  if (obs) return <ObsBoard data={data} top={Number(params.get('top')) || 8} />;
+  if (obs) return <ObsBoard data={data} top={Number(params.get('top')) || null} />;
 
   if (error) return <div style={{ padding: 24 }}>{t('app.notFound')}</div>;
   if (!data) return <div style={{ padding: 24 }} className="muted">{t('app.loading')}</div>;
   const ev = data.event;
   const th = themeOf(ev);
   const isToday = data.day.closedAt == null;
-  const anyPlayed = data.rows.some((r) => r.played > 0);
+  const anyPlayed = data.rows.some((r) => r.played > 0 || r.manual);
   const pick = (id) => setParams(id ? { day: String(id) } : {});
 
   return (
@@ -103,12 +103,23 @@ function ObsBoard({ data, top }) {
   );
 }
 
-// The leaderboard as drawn on OBS (860 wide at mockup size). Also used by the match overlay's
-// full-screen view, where `stagger` makes the rows slide in one after another.
-export function LeaderboardPanel({ data, top = 8, t, lang, stagger = false }) {
+// The leaderboard as drawn on OBS (860 wide at mockup size, 1220 with two columns). Also used by the
+// match overlay's full-screen view, where `stagger` makes the rows slide in one after another.
+// Every team is shown (unless `top` limits it): up to 8 in one column, more in two columns, with
+// rows made shorter so the whole list fits a 1280x720 screen.
+const ONE_COLUMN_MAX = 8;
+const ROWS_SPACE = 590; // height left for rows under the title bars, at mockup size
+export function LeaderboardPanel({ data, top = null, t, lang, stagger = false }) {
   const th = themeOf(data.event);
+  const rows = top ? data.rows.slice(0, top) : data.rows;
+  const two = rows.length > ONE_COLUMN_MAX;
+  const perCol = two ? Math.ceil(rows.length / 2) : rows.length;
+  const rowHeight = two ? Math.max(30, Math.min(56, Math.floor(ROWS_SPACE / perCol) - 6)) : null;
+  const table = (list, offset = 0) => (
+    <LeaderboardTable rows={list} digits={data.event.digits} size="obs" stagger={stagger} dense={two} rowHeight={rowHeight} offset={offset} />
+  );
   return (
-    <div style={{ inlineSize: 860, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div style={{ inlineSize: two ? 1220 : 860, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div className="ov-title" style={{ background: th.c, color: '#fff', padding: '8px 30px 10px', clipPath: 'polygon(12px 0,calc(100% - 12px) 0,100% 100%,0 100%)', textAlign: 'center' }}>
         <h1 className="h" style={{ margin: 0, fontSize: 24, lineHeight: 1.3 }}><bdi>{data.event.name}</bdi></h1>
       </div>
@@ -116,9 +127,14 @@ export function LeaderboardPanel({ data, top = 8, t, lang, stagger = false }) {
         <span className="h" style={{ fontSize: 26 }}>{dayTitle(data.day, t, lang)}</span>
         <span style={{ fontWeight: 700, fontSize: 15, opacity: 0.9 }}>{t('board.title')}</span>
       </div>
-      <div style={{ alignSelf: 'stretch', marginBlockStart: 6 }}>
-        <LeaderboardTable rows={data.rows} digits={data.event.digits} size="obs" max={top} stagger={stagger} />
-      </div>
+      {two ? (
+        <div style={{ alignSelf: 'stretch', marginBlockStart: 6, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+          <div style={{ flex: 1, minInlineSize: 0 }}>{table(rows.slice(0, perCol))}</div>
+          <div style={{ flex: 1, minInlineSize: 0 }}>{table(rows.slice(perCol), perCol)}</div>
+        </div>
+      ) : (
+        <div style={{ alignSelf: 'stretch', marginBlockStart: 6 }}>{table(rows)}</div>
+      )}
     </div>
   );
 }

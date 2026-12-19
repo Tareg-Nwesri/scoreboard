@@ -1,4 +1,5 @@
-// Daily leaderboard: ranks teams by points scored in the matches finished during a day.
+// Daily leaderboard: ranks teams by points scored in the matches finished during a day,
+// plus the manual points (score_adjustments) the operator entered during that day.
 import { getKnex } from '../db/knex.js';
 import { AppError } from '../http/errors.js';
 import { matchTotals, cardsOf } from './totals.js';
@@ -28,8 +29,14 @@ export async function standings(db, eventId, from, to = null) {
   const cells = matches.length ? await db('score_cells').whereIn('match_id', matches.map((m) => m.id)) : [];
   const rows = Object.fromEntries(teams.map((t) => [t.id, {
     teamId: t.id, name: t.name, shortName: t.short_name, color: t.color, logoUrl: t.logo_path ? `/uploads/${t.logo_path}` : null,
-    played: 0, wins: 0, draws: 0, losses: 0, koWins: 0, points: 0,
+    played: 0, wins: 0, draws: 0, losses: 0, koWins: 0, points: 0, manual: 0,
   }]));
+  let aq = db('score_adjustments').where({ event_id: eventId }).where('created_at', '>=', from);
+  if (to != null) aq = aq.where('created_at', '<', to);
+  for (const a of await aq) {
+    const r = rows[a.team_id];
+    if (r) r.manual = round1(r.manual + Number(a.points));
+  }
   for (const m of matches) {
     const mc = cells.filter((c) => c.match_id === m.id);
     const totals = matchTotals(m, mc, cardsOf(mc));
@@ -46,6 +53,7 @@ export async function standings(db, eventId, from, to = null) {
       } else r.losses += 1;
     }
   }
+  for (const r of Object.values(rows)) r.points = round1(r.points + r.manual);
   const list = Object.values(rows).sort((a, b) => b.points - a.points || b.wins - a.wins || b.koWins - a.koWins || a.losses - b.losses || a.name.localeCompare(b.name, 'ar'));
   // Equal points, wins and KO wins share a rank (1, 2, 2, 4).
   list.forEach((r, i) => {
@@ -84,5 +92,53 @@ export async function resetDay(eventId, seenDayId, label = null) {
     await trx('leaderboard_days').where({ id: day.id }).update({ closed_at: t, snapshot: JSON.stringify(rows), label: label ?? day.label, updated_at: t });
     await trx('leaderboard_days').insert({ event_id: eventId, started_at: t, created_at: t, updated_at: t });
     return { closedDayId: day.id };
+  });
+}
+
+// ---- manual points
+
+const adjustmentView = (a) => ({ id: a.id, teamId: a.team_id, points: Number(a.points), note: a.note, createdBy: a.created_by, createdAt: Number(a.created_at) });
+
+// Manual entries of a day (default: the open one), newest first.
+export async function adjustments(db, eventId, dayId = null) {
+  const day = dayId ? await db('leaderboard_days').where({ id: dayId, event_id: eventId }).first() : await openDay(db, eventId);
+  if (!day) throw new AppError('NOT_FOUND');
+  let q = db('score_adjustments').where({ event_id: eventId }).where('created_at', '>=', Number(day.started_at));
+  if (day.closed_at != null) q = q.where('created_at', '<', Number(day.closed_at));
+  return (await q.orderBy('created_at', 'desc').orderBy('id', 'desc')).map(adjustmentView);
+}
+
+// Adds manual points to a team on today's leaderboard. With `setTotal` the team's total for today
+// becomes that number: the difference is worked out inside the transaction, so two operators
+// setting a total at once still end on the last one's number.
+export async function addAdjustment(eventId, { teamId, points = null, setTotal = null, note = null }, actorName = null) {
+  const knex = getKnex();
+  return knex.transaction(async (trx) => {
+    const n = await trx('events').where({ id: eventId }).update({ updated_at: Date.now() });
+    if (n === 0) throw new AppError('NOT_FOUND');
+    const team = await trx('teams').where({ id: teamId, event_id: eventId }).first();
+    if (!team) throw new AppError('NOT_FOUND');
+    const day = await openDay(trx, eventId);
+    let amount = points;
+    if (setTotal != null) {
+      const row = (await standings(trx, eventId, Number(day.started_at))).find((r) => r.teamId === teamId);
+      amount = round1(setTotal - (row?.points ?? 0));
+    }
+    if (!amount) return null; // nothing to change
+    const t = Math.max(Date.now(), Number(day.started_at));
+    const [row] = await trx('score_adjustments').insert({ event_id: eventId, team_id: teamId, points: amount, note: note || null, created_by: actorName, created_at: t, updated_at: t }).returning('id');
+    return adjustmentView(await trx('score_adjustments').where({ id: row?.id ?? row }).first());
+  });
+}
+
+// Undo a manual entry. Only entries of the open day: saved days stay as they were saved.
+export async function deleteAdjustment(eventId, adjustmentId) {
+  const knex = getKnex();
+  return knex.transaction(async (trx) => {
+    const a = await trx('score_adjustments').where({ id: adjustmentId, event_id: eventId }).first();
+    if (!a) throw new AppError('NOT_FOUND');
+    const day = await openDay(trx, eventId);
+    if (Number(a.created_at) < Number(day.started_at)) throw new AppError('DAY_CLOSED');
+    await trx('score_adjustments').where({ id: a.id }).del();
   });
 }

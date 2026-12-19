@@ -9,7 +9,7 @@ import { config } from '../../config.js';
 import { eventView, loadMatchState } from '../../services/matchState.js';
 import { sendEventState, broadcastMatchById } from '../../realtime/bus.js';
 import { presenceFor } from '../../realtime/presence.js';
-import { leaderboard, resetDay } from '../../services/leaderboard.js';
+import { leaderboard, resetDay, adjustments, addAdjustment, deleteAdjustment } from '../../services/leaderboard.js';
 import { planImport, applyImport, summarize } from '../../services/teamImport.js';
 import { sendLeaderboardChanged } from '../../realtime/bus.js';
 import { mirrorStatus, runMirror } from '../../services/mirror.js';
@@ -22,6 +22,7 @@ import { sendBracket } from '../../realtime/bus.js';
 const router = Router();
 const admin = requireRole('admin');
 const staffOrAdmin = requireRole('admin', 'operator', 'runner');
+const adminOrOperator = requireRole('admin', 'operator');
 const now = () => Date.now();
 const k = () => getKnex();
 
@@ -232,6 +233,28 @@ router.post('/events/:id/leaderboard/reset', admin, async (req, res) => {
   res.json({ ...out, ...(await leaderboard(k(), id)) });
 });
 
+// Manual points (no fight): list today's entries, add one, undo one. They add to fight points.
+router.get('/events/:id/leaderboard/adjustments', adminOrOperator, async (req, res) => {
+  const id = eventParam(req);
+  await getEvent(id);
+  res.json(await adjustments(k(), id, req.query.day ? Number(req.query.day) : null));
+});
+
+router.post('/events/:id/leaderboard/adjustments', adminOrOperator, async (req, res) => {
+  const id = eventParam(req);
+  const b = S.ScoreAdjustment.parse(req.body ?? {});
+  const created = await addAdjustment(id, b, req.actor.name);
+  if (created) await sendLeaderboardChanged(id);
+  res.status(created ? 201 : 200).json({ adjustment: created, ...(await leaderboard(k(), id)) });
+});
+
+router.delete('/events/:id/leaderboard/adjustments/:adjId', adminOrOperator, async (req, res) => {
+  const id = eventParam(req);
+  await deleteAdjustment(id, Number(req.params.adjId));
+  await sendLeaderboardChanged(id);
+  res.status(204).end();
+});
+
 // Rename a saved day (e.g. "Day 1 - qualifiers").
 router.put('/events/:id/leaderboard/days/:dayId', admin, async (req, res) => {
   const id = eventParam(req);
@@ -296,6 +319,7 @@ router.delete('/events/:id/teams/:teamId', admin, async (req, res) => {
   const teamId = Number(req.params.teamId);
   const used = await k()('matches').where((q) => q.where({ team_a_id: teamId }).orWhere({ team_b_id: teamId })).first();
   if (used) throw new AppError('IN_USE');
+  await k()('score_adjustments').where({ team_id: teamId, event_id: id }).del();
   await k()('teams').where({ id: teamId, event_id: id }).del();
   await sendEventState(id);
   res.status(204).end();

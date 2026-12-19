@@ -1,4 +1,4 @@
-// Admin: today's leaderboard, reset the day (saved first), browse and rename saved days.
+// Admin: today's leaderboard, manual points, reset the day (saved first), browse and rename saved days.
 import { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { get, post, put } from '../../lib/api.js';
@@ -8,6 +8,7 @@ import { dayTitle, dayDate } from '../../hooks/useLeaderboard.js';
 import { Page, ErrorLine, Split } from '../../components/Field.jsx';
 import LeaderboardTable from '../../components/LeaderboardTable.jsx';
 import { useNarrow } from '../../hooks/useNarrow.js';
+import ManualPoints from '../../components/ManualPoints.jsx';
 
 export default function AdminBoard() {
   const { event, socket } = useOutletContext();
@@ -68,14 +69,22 @@ export default function AdminBoard() {
         <span className="small muted">{t('board.title')} · {isToday ? t('board.since', { time: dayDate(data.day.startedAt, lang) }) : `${dayDate(data.day.startedAt, lang)} – ${dayDate(data.day.closedAt, lang)}`}</span>
       </div>
       {data.rows.length === 0 ? <div className="card muted">{t('board.empty')}</div> : <LeaderboardTable rows={data.rows} digits={event.digits} size={narrow ? 'compact' : 'page'} />}
-      {isToday && !data.rows.some((r) => r.played > 0) && <div className="small muted">{t('board.noMatches')}</div>}
+      {isToday && !data.rows.some((r) => r.played > 0 || r.manual) && <div className="small muted">{t('board.noMatches')}</div>}
       <ErrorLine error={err} t={t} />
+      {isToday && data.rows.length > 0 && <div className="card"><ManualPoints event={event} socket={socket} onToast={showToast} /></div>}
     </>
   );
 
   const side = (
     <div className="stack">
-      <h2>{t('board.reset')}</h2>
+      {isToday && data.rows.length > 0 && (
+        <>
+          <h2>{t('manual.title')}</h2>
+          <div className="small muted">{t('manual.body')}</div>
+          <button type="button" className="btn" onClick={() => document.getElementById('manual-points')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{t('manual.open')}</button>
+        </>
+      )}
+      <h2 style={{ marginBlockStart: 12 }}>{t('board.reset')}</h2>
       <div className="small muted">{t('board.resetBody')}</div>
       <button type="button" className="btn-red" onClick={() => setConfirming(true)}>{t('board.reset')}</button>
 
