@@ -108,7 +108,9 @@ export async function applyUndo(trx, match, actor, input) {
   checkEvent(actor, match);
   const reversed = trx('score_events').whereNotNull('reverses_event_id').where({ match_id: match.id }).select('reverses_event_id');
   // Never undo across an aborted run of the fight (its scores were wiped).
-  const lastAbort = await trx('score_events').where({ match_id: match.id, kind: 'cancel' }).max({ id: 'id' }).first();
+  const lastAbort = await trx('score_events').where({ match_id: match.id })
+    .where((w) => w.where({ kind: 'cancel' }).orWhere((x) => x.where({ kind: 'finish' }).where('payload', 'like', '%"quick":true%')))
+    .max({ id: 'id' }).first();
   const q = trx('score_events')
     .where({ match_id: match.id })
     .where('id', '>', Number(lastAbort?.id ?? 0))

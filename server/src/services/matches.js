@@ -239,6 +239,43 @@ export async function reopen(trx, match, actor) {
   };
 }
 
+// Result typed in directly (no live fight): both teams' points and the winner. The points go on
+// the shared card (first criterion); any other boxes are cleared. Logged as 'finish' with quick: true.
+export async function quickResult(trx, match, actor, input) {
+  move(match, 'match:quickResult', actor);
+  if (match.status === 'finished') await assertNotFeeding(trx, match);
+  const { pointsA, pointsB, winnerTeamId } = input;
+  if (winnerTeamId != null && winnerTeamId !== match.team_a_id && winnerTeamId !== match.team_b_id) {
+    throw new AppError('VALIDATION', { fields: 'winnerTeamId' });
+  }
+  if (winnerTeamId == null && (match.bracket_id || pointsA !== pointsB)) throw new AppError('VALIDATION', { fields: 'winnerTeamId' });
+  const t = now();
+  const event = await trx('events').where({ id: match.event_id }).first();
+  const crit = event.points_mode === 'criteria'
+    ? (await trx('criteria').where({ event_id: match.event_id }).orderBy(['sort_order', 'id']).first())?.id ?? null
+    : null;
+  await trx('score_cells').where({ match_id: match.id }).update({ points: 0, touched: false, updated_at: t });
+  for (const [team, pts] of [[match.team_a_id, pointsA], [match.team_b_id, pointsB]]) {
+    const q = trx('score_cells').where({ match_id: match.id, team_id: team, card: 'shared' });
+    const cell = await (crit == null ? q.whereNull('criterion_id') : q.where({ criterion_id: crit })).first();
+    if (cell) await trx('score_cells').where({ id: cell.id }).update({ points: pts, touched: true, updated_at: t });
+    else {
+      await trx('score_cells').insert({
+        match_id: match.id, team_id: team, criterion_id: crit, card: 'shared', staff_id: null,
+        points: pts, touched: true, created_at: t, updated_at: t,
+      });
+    }
+  }
+  const byPoints = pointsA === pointsB ? null : pointsA > pointsB ? match.team_a_id : match.team_b_id;
+  await trx('matches').where({ id: match.id }).update({
+    status: 'finished', scorer_mode: 'shared', winner_team_id: winnerTeamId ?? null,
+    win_method: winnerTeamId == null ? null : winnerTeamId === byPoints ? 'points' : 'tie_decision',
+    ko_pending_team_id: null, status_before_ko: null, timer_started_at: null,
+    started_at: match.started_at ?? t, finished_at: t, updated_at: t,
+  });
+  return { kind: 'finish', payload: { quick: true, points: [pointsA, pointsB], winnerTeamId: winnerTeamId ?? null } };
+}
+
 // Abort a fight: nothing of it counts. Scores go back to zero (unchosen), the clock to full,
 // it leaves the screen and waits in the queue at its place. Logged as 'cancel' with abort: true
 // (score_events.kind can't take new kinds); score undo never reaches back past it.

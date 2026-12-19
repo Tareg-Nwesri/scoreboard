@@ -602,7 +602,6 @@
     "obsLink": "OBS link",
     "pageLink": "Public page",
     "goLive": "Go to live control",
-    "reopenHint": "To change the result: \"Reopen fight\" on the Matches page.",
     "setupHelp": "Choose how many teams go through and their order. The order comes from today's leaderboard; change it with the arrows, by swapping a team, or at random. Seed 1 meets the lowest seed, and seeds 1 and 2 can only meet in the final.",
     "count": "Teams in the finals",
     "name": "Bracket name (optional)",
@@ -616,6 +615,14 @@
     "up": "Up",
     "down": "Down",
     "create": "Create finals bracket",
-    "needTeams": "Add at least two teams first."
+    "needTeams": "Add at least two teams first.",
+    "points": "points",
+    "won": "Winner",
+    "pickWon": "Pick as winner",
+    "typeResult": "Enter the result directly (without running the fight)",
+    "fixResult": "Change the result",
+    "typeHelp": "Type both teams' points, pick the winner and save. The winner moves to the next round by itself. A result can be changed until the next-round fight has started.",
+    "saveResult": "Save result",
+    "resultSaved": "Result saved"
   }
 }

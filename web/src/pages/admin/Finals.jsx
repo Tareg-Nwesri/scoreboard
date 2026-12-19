@@ -10,6 +10,7 @@ import { formatNumber } from '../../lib/format.js';
 import { Page } from '../../components/Field.jsx';
 import Logo from '../../components/Logo.jsx';
 import BracketTree from '../../components/BracketTree.jsx';
+import { themeOf } from '../../lib/theme.js';
 
 const SIZES = [2, 4, 8, 16, 32];
 const sizeFor = (n) => SIZES.find((s) => s >= n) ?? 32;
@@ -112,11 +113,63 @@ export default function Finals() {
           </div>
           {sel.match.status === 'scheduled' && <button type="button" className="btn" disabled={busy} onClick={show}>{t('matches.show')}</button>}
           {sel.match.status !== 'scheduled' && sel.match.status !== 'finished' && <button type="button" className="btn" onClick={() => nav('/admin')}>{t('finals.goLive')}</button>}
-          {sel.match.status === 'finished' && <span className="small muted">{t('finals.reopenHint')}</span>}
         </div>
+      )}
+      {sel && ['scheduled', 'on_screen', 'finished'].includes(sel.match.status) && (
+        <QuickResult key={`${sel.match.id}:${sel.match.status}`} slot={sel} event={event} socket={socket} t={t} showToast={showToast} onSaved={load} />
       )}
       {toast && <div className="toast" role="alert">{toast}</div>}
     </Page>
+  );
+}
+
+// Type the result in directly: both teams' points and who won. Also corrects a saved result.
+function QuickResult({ slot: s, event, socket, t, showToast, onSaved }) {
+  const th = themeOf(event);
+  const m = s.match;
+  const [pa, setPa] = useState(m.totals ? String(m.totals[0]) : '');
+  const [pb, setPb] = useState(m.totals ? String(m.totals[1]) : '');
+  const [winner, setWinner] = useState(m.winnerTeamId ?? null);
+  const [picked, setPicked] = useState(m.winnerTeamId != null);
+  const [busy, setBusy] = useState(false);
+  const a = Number(pa);
+  const b = Number(pb);
+  const valid = pa !== '' && pb !== '' && a >= 0 && b >= 0;
+  // Until the winner is chosen by hand, it follows the points.
+  const shown = picked ? winner : valid && a !== b ? (a > b ? s.teamA.id : s.teamB.id) : null;
+  const save = async () => {
+    setBusy(true);
+    try {
+      const ack = await sendAction(socket, 'match:quickResult', { matchId: m.id, pointsA: a, pointsB: b, winnerTeamId: shown });
+      if (!ack?.ok) return showToast(ack?.error?.message ?? t(`errors.${ack?.error?.code}`));
+      showToast(t('finals.resultSaved'));
+      onSaved();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const side = (team, val, setVal, color) => (
+    <div className="stack" style={{ flex: '1 1 220px', gap: 6 }}>
+      <label className="stack" style={{ gap: 4 }}>
+        <span style={{ fontWeight: 700, color }}><bdi>{team.name}</bdi> · {t('finals.points')}</span>
+        <input className="in num" type="number" inputMode="decimal" min="0" step="any" dir="ltr" value={val} onChange={(e) => setVal(e.target.value)} style={{ fontSize: 22, textAlign: 'center' }} />
+      </label>
+      <button type="button" aria-pressed={shown === team.id} onClick={() => { setWinner(team.id); setPicked(true); }}
+        style={{ minBlockSize: 46, border: `2px solid ${color}`, background: shown === team.id ? color : '#fff', color: shown === team.id ? '#fff' : 'var(--ink)', fontWeight: 700 }}>
+        {shown === team.id ? `✓ ${t('finals.won')}` : t('finals.pickWon')}
+      </button>
+    </div>
+  );
+  return (
+    <section className="card stack" style={{ maxInlineSize: 900 }}>
+      <h2 style={{ margin: 0, fontSize: 16 }}>{m.status === 'finished' ? t('finals.fixResult') : t('finals.typeResult')}</h2>
+      <div className="small muted">{t('finals.typeHelp')}</div>
+      <div className="row" style={{ alignItems: 'stretch' }}>
+        {side(s.teamA, pa, setPa, th.a)}
+        {side(s.teamB, pb, setPb, th.b)}
+      </div>
+      <div><button type="button" className="btn" disabled={busy || !valid || shown == null} onClick={save}>{t('finals.saveResult')}</button></div>
+    </section>
   );
 }
 

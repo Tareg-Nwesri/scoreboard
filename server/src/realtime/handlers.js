@@ -30,6 +30,7 @@ const ACTIONS = {
   'match:finish': { schema: S.Finish, roles: ['operator', 'admin', 'runner'], run: matches.finish },
   'match:pickWinner': { schema: S.PickWinner, roles: ['admin', 'runner'], run: matches.pickWinner },
   'match:cancel': { schema: S.Plain, roles: ['admin'], run: matches.cancel },
+  'match:quickResult': { schema: S.QuickResult, roles: ['admin'], run: matches.quickResult },
   'match:abort': { schema: S.Plain, roles: ['admin', 'operator', 'runner'], run: matches.abort },
   'match:reopen': { schema: S.Plain, roles: ['admin', 'runner'], run: matches.reopen },
 };
@@ -58,7 +59,7 @@ export function registerActions(socket, { allow }) {
         ack({ ok: true, version: match.version, match });
         reschedule(match);
         await broadcastMatch(match, { screenChanged: !!event.screenChanged });
-        if (name === 'match:reopen') await sendLeaderboardChanged(match.eventId); // its result left the board
+        if (name === 'match:reopen' || name === 'match:quickResult') await sendLeaderboardChanged(match.eventId); // its result left the board
         if (BRACKET_ACTIONS.has(name) && (await syncForMatch(match.id))) sendBracket(match.eventId);
       } catch (err) {
         if (err instanceof AlreadyApplied) return ack({ ok: true, repeated: true });
@@ -69,6 +70,6 @@ export function registerActions(socket, { allow }) {
 }
 
 // Results that move teams along the finals bracket.
-const BRACKET_ACTIONS = new Set(['match:finish', 'match:pickWinner', 'ko:confirm', 'match:reopen', 'match:cancel']);
+const BRACKET_ACTIONS = new Set(['match:finish', 'match:pickWinner', 'ko:confirm', 'match:reopen', 'match:cancel', 'match:quickResult']);
 
 export const ACTION_NAMES = Object.keys(ACTIONS);

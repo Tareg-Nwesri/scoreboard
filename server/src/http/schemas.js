@@ -102,6 +102,7 @@ export const Plain = z.object(base);
 export const TimerAdjust = z.object({ ...base, deltaMs: z.number().int().min(-600_000).max(600_000) });
 export const Finish = z.object({ ...base, force: z.boolean().optional() });
 export const PickWinner = z.object({ ...base, teamId: id.nullable() });
+export const QuickResult = z.object({ ...base, pointsA: z.number().min(0).max(100000), pointsB: z.number().min(0).max(100000), winnerTeamId: id.nullable() });
 export const Join = z.object({
   room: z.string().max(60),
   client: z.enum(['viewer', 'overlay', 'embed', 'staff']).optional(),
