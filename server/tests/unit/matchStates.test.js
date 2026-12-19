@@ -22,12 +22,14 @@ describe('state machine', () => {
   });
   it('finished and cancelled are final, except taking it off the screen and reopening a finished fight', () => {
     for (const a of ACTIONS.filter((x) => x !== 'match:clear')) {
-      if (a !== 'match:reopen') expect(() => findTransition('finished', a, 'admin')).toThrow();
+      if (a !== 'match:reopen' && a !== 'match:quickResult') expect(() => findTransition('finished', a, 'admin')).toThrow();
       expect(() => findTransition('cancelled', a, 'admin')).toThrow();
     }
     expect(findTransition('finished', 'match:clear', 'operator').to).toBeNull();
     expect(findTransition('finished', 'match:reopen', 'admin').to).toBe('judging');
     expect(() => findTransition('finished', 'match:reopen', 'operator')).toThrow();
+    expect(findTransition('finished', 'match:quickResult', 'admin').to).toBe('finished'); // correct a typed-in result
+    expect(() => findTransition('finished', 'match:quickResult', 'operator')).toThrow();
     expect(() => findTransition('running', 'match:clear', 'admin')).toThrow();
   });
 });
