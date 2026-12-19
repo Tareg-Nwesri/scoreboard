@@ -63,7 +63,8 @@
     "settings": "Settings",
     "events": "Events",
     "logout": "Sign out",
-    "draw": "Draw"
+    "draw": "Draw",
+    "finals": "Finals"
   },
   "login": {
     "title": "Admin sign in",
@@ -471,7 +472,9 @@
     "RATE_LIMITED": "Too many tries. Please wait.",
     "BUSY": "The server is busy.",
     "TIMEOUT": "No answer from the server.",
-    "INTERNAL": "Something went wrong, try again."
+    "INTERNAL": "Something went wrong, try again.",
+    "BRACKET_NEXT_STARTED": "The next-round fight has started; this result can no longer change.",
+    "BRACKET_STARTED": "Finals fights have started; the seeding can no longer change."
   },
   "fight": {
     "title": "New fight",
@@ -545,5 +548,41 @@
     "obsHelp": "Add an OBS browser source with this link (1920×1080). It spins along with your wheel here.",
     "ready": "{n} teams ready · tap \"Spin the wheel\"",
     "allDrawn": "Every team is drawn. Save the fights or start a new draw."
+  },
+  "finals": {
+    "title": "Finals",
+    "champion": "Champion",
+    "championIs": "Champion",
+    "tbd": "Not decided yet",
+    "third": "3rd place",
+    "liveNow": "Live now",
+    "byKo": "By KO",
+    "fightNo": "Fight {n}",
+    "bye": "Goes straight through",
+    "waiting": "Waiting for winner",
+    "vs": "vs",
+    "none": "No finals bracket yet.",
+    "edit": "Edit seeding",
+    "delete": "Delete bracket",
+    "deleteQ": "Delete the finals bracket? Its scheduled fights are cancelled.",
+    "howTo": "Tap a fight, then \"Show on screen\" to run it. When it ends, the winner moves to the next round by itself. Finals results don't count toward the daily leaderboard.",
+    "obsLink": "OBS link",
+    "pageLink": "Public page",
+    "goLive": "Go to live control",
+    "reopenHint": "To change the result: \"Reopen fight\" on the Matches page.",
+    "setupHelp": "Choose how many teams go through and their order. The order comes from today's leaderboard; change it with the arrows, by swapping a team, or at random. Seed 1 meets the lowest seed, and seeds 1 and 2 can only meet in the final.",
+    "count": "Teams in the finals",
+    "name": "Bracket name (optional)",
+    "size": "A {size}-team bracket.",
+    "sizeByes": "A {size}-seat bracket: the top {byes} teams go straight to round two.",
+    "thirdOption": "3rd-place fight (between the two semi-final losers)",
+    "fromBoard": "From today's leaderboard",
+    "random": "Random order",
+    "seedN": "Seed {n}",
+    "getsBye": "Straight through",
+    "up": "Up",
+    "down": "Down",
+    "create": "Create finals bracket",
+    "needTeams": "Add at least two teams first."
   }
 }

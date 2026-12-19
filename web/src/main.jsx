@@ -30,6 +30,8 @@ const Board = lazy(() => import('./pages/Board.jsx'));
 const AdminBoard = lazy(() => import('./pages/admin/Board.jsx'));
 const Draw = lazy(() => import('./pages/admin/Draw.jsx'));
 const DrawScreen = lazy(() => import('./pages/DrawScreen.jsx'));
+const Finals = lazy(() => import('./pages/admin/Finals.jsx'));
+const BracketScreen = lazy(() => import('./pages/BracketScreen.jsx'));
 
 // The Cloudflare public mirror build (VITE_MIRROR=1) has the viewer screens only: read-only.
 const MIRROR = import.meta.env.VITE_MIRROR === '1';
@@ -68,6 +70,7 @@ function App() {
             <Route path="history/:matchId" element={<History />} />
             <Route path="board" element={<AdminBoard />} />
             <Route path="draw" element={<Draw />} />
+            <Route path="finals" element={<Finals />} />
             <Route path="settings" element={<Settings />} />
             <Route path="events" element={<Events />} />
           </Route>
@@ -83,6 +86,8 @@ function App() {
           <Route path="/overlay/:slug/board" element={<Board obs />} />
           <Route path="/overlay/:slug/draw" element={<DrawScreen obs />} />
           <Route path="/draw/:slug" element={<DrawScreen />} />
+          <Route path="/overlay/:slug/bracket" element={<BracketScreen obs />} />
+          <Route path="/bracket/:slug" element={<BracketScreen />} />
           <Route path="/board/:slug" element={<Board />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>

@@ -81,3 +81,9 @@ export function sendOnAirChanged(info) {
   if (!io) return;
   io.emit('onair:changed', info);
 }
+
+// Finals bracket changed (a fight finished, was reopened, or the seeding was edited).
+export function sendBracket(eventId) {
+  if (!io) return;
+  io.to(`event:${eventId}:staff`).to(`event:${eventId}:public`).emit('bracket:changed', { eventId });
+}

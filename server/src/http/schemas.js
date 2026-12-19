@@ -122,3 +122,5 @@ export const TeamImport = z.object({
 });
 
 export const OnAir = z.object({ eventId: z.number().int().positive().nullable() });
+
+export const Bracket = z.object({ name: z.string().trim().max(80).nullable().optional(), teamIds: z.array(z.number().int().positive()).min(2).max(32), thirdPlace: z.boolean().default(false) });

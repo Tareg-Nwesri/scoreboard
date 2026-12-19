@@ -5,7 +5,8 @@ import { AppError, toPublicError } from '../http/errors.js';
 import { withMatchLock, AlreadyApplied } from '../db/tx.js';
 import * as scoring from '../services/scoring.js';
 import * as matches from '../services/matches.js';
-import { broadcastMatch, sendLeaderboardChanged } from './bus.js';
+import { broadcastMatch, sendLeaderboardChanged, sendBracket } from './bus.js';
+import { syncForMatch } from '../services/bracketSync.js';
 import { reschedule } from '../services/timer.js';
 import { getKnex } from '../db/knex.js';
 import { bool } from '../db/dialect.js';
@@ -57,6 +58,7 @@ export function registerActions(socket, { allow }) {
         reschedule(match);
         await broadcastMatch(match, { screenChanged: !!event.screenChanged });
         if (name === 'match:reopen') await sendLeaderboardChanged(match.eventId); // its result left the board
+        if (BRACKET_ACTIONS.has(name) && (await syncForMatch(match.id))) sendBracket(match.eventId);
       } catch (err) {
         if (err instanceof AlreadyApplied) return ack({ ok: true, repeated: true });
         ack({ ok: false, error: toPublicError(err, locale) });
@@ -64,5 +66,8 @@ export function registerActions(socket, { allow }) {
     });
   }
 }
+
+// Results that move teams along the finals bracket.
+const BRACKET_ACTIONS = new Set(['match:finish', 'match:pickWinner', 'ko:confirm', 'match:reopen', 'match:cancel']);
 
 export const ACTION_NAMES = Object.keys(ACTIONS);

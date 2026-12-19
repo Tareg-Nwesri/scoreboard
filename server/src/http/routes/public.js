@@ -6,6 +6,7 @@ import { matchTotals, cardsOf } from '../../services/totals.js';
 import { leaderboard } from '../../services/leaderboard.js';
 import { drawView } from '../../services/draw.js';
 import { eventBySlug, onAirEvent } from '../../services/onAir.js';
+import { bracketView, latestBracket } from '../../services/bracket.js';
 
 const router = Router();
 const started = Date.now();
@@ -54,6 +55,15 @@ router.get('/live/:slug/draw', async (req, res) => {
   const ev = eventView(e);
   res.set('Cache-Control', 'no-store');
   res.json({ event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme }, draw: await drawView(e.id) });
+});
+
+// Finals bracket for OBS and the public page.
+router.get('/live/:slug/bracket', async (req, res) => {
+  const knex = getKnex();
+  const e = await eventBySlug(knex, req.params.slug);
+  const ev = eventView(e);
+  res.set('Cache-Control', 'no-store');
+  res.json({ event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme }, bracket: await bracketView(knex, await latestBracket(knex, e.id)) });
 });
 
 router.get('/live/:slug', async (req, res) => {

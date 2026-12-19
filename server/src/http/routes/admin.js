@@ -16,6 +16,8 @@ import { mirrorStatus, runMirror } from '../../services/mirror.js';
 import * as draw from '../../services/draw.js';
 import { sendDraw, sendOnAirChanged } from '../../realtime/bus.js';
 import { chosenOnAirId, onAirEvent, setOnAir } from '../../services/onAir.js';
+import * as bracket from '../../services/bracket.js';
+import { sendBracket } from '../../realtime/bus.js';
 
 const router = Router();
 const admin = requireRole('admin');
@@ -149,6 +151,68 @@ router.put('/events/:id/full-view', staffOrAdmin, async (req, res) => {
 router.post('/events/:id/archive', admin, async (req, res) => {
   const id = eventParam(req);
   await k()('events').where({ id }).update({ archived_at: now(), updated_at: now() });
+  res.status(204).end();
+});
+
+// ---- finals bracket (knockout)
+const bracketParam = async (req) => {
+  const b = await k()('brackets').where({ id: Number(req.params.bracketId), event_id: eventParam(req) }).first();
+  if (!b) throw new AppError('NOT_FOUND');
+  return b;
+};
+const bracketStarted = async (trx, id) =>
+  !!(await trx('matches').where({ bracket_id: id }).whereNotIn('status', ['scheduled', 'cancelled']).first());
+
+router.get('/events/:id/brackets/latest', staffOrAdmin, async (req, res) => {
+  const id = eventParam(req);
+  res.json({ bracket: await bracket.bracketView(k(), await bracket.latestBracket(k(), id)) });
+});
+
+router.post('/events/:id/brackets', admin, async (req, res) => {
+  const id = eventParam(req);
+  const b = S.Bracket.parse(req.body);
+  const size = bracket.checkSeeds(b.teamIds);
+  await checkTeams(id, b.teamIds);
+  const created = await bracket.lockedBracket(k(), id, async (trx) => {
+    const t = now();
+    const [row] = await trx('brackets').insert({
+      event_id: id, name: b.name ?? null, size, third_place: b.thirdPlace, seeds: JSON.stringify(b.teamIds), created_at: t, updated_at: t,
+    }).returning('id');
+    const bid = row.id ?? row;
+    await bracket.sync(trx, bid);
+    return trx('brackets').where({ id: bid }).first();
+  });
+  sendBracket(id);
+  res.status(201).json({ bracket: await bracket.bracketView(k(), created) });
+});
+
+// Change seeding / 3rd-place option: only before any finals fight has started.
+router.put('/events/:id/brackets/:bracketId', admin, async (req, res) => {
+  const id = eventParam(req);
+  const cur = await bracketParam(req);
+  const b = S.Bracket.parse(req.body);
+  const size = bracket.checkSeeds(b.teamIds);
+  await checkTeams(id, b.teamIds);
+  await bracket.lockedBracket(k(), id, async (trx) => {
+    if (await bracketStarted(trx, cur.id)) throw new AppError('BRACKET_STARTED');
+    await trx('brackets').where({ id: cur.id }).update({ name: b.name ?? null, size, third_place: b.thirdPlace, seeds: JSON.stringify(b.teamIds), updated_at: now() });
+    await bracket.sync(trx, cur.id);
+  });
+  sendBracket(id);
+  res.json({ bracket: await bracket.bracketView(k(), await k()('brackets').where({ id: cur.id }).first()) });
+});
+
+// Remove a bracket that hasn't started: its scheduled fights are withdrawn.
+router.delete('/events/:id/brackets/:bracketId', admin, async (req, res) => {
+  const id = eventParam(req);
+  const cur = await bracketParam(req);
+  await bracket.lockedBracket(k(), id, async (trx) => {
+    if (await bracketStarted(trx, cur.id)) throw new AppError('BRACKET_STARTED');
+    await trx('matches').where({ bracket_id: cur.id, status: 'scheduled' }).update({ status: 'cancelled', updated_at: now() });
+    await trx('matches').where({ bracket_id: cur.id }).update({ bracket_id: null });
+    await trx('brackets').where({ id: cur.id }).del();
+  });
+  sendBracket(id);
   res.status(204).end();
 });
 

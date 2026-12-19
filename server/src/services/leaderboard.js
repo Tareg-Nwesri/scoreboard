@@ -22,7 +22,7 @@ export async function openDay(db, eventId) {
 // Standings for matches finished in [from, to). Every team of the event is listed, best first.
 export async function standings(db, eventId, from, to = null) {
   const teams = await db('teams').where({ event_id: eventId }).orderBy(['sort_order', 'id']);
-  let q = db('matches').where({ event_id: eventId, status: 'finished' }).where('finished_at', '>=', from);
+  let q = db('matches').where({ event_id: eventId, status: 'finished' }).whereNull('bracket_id').where('finished_at', '>=', from); // finals kept apart
   if (to != null) q = q.where('finished_at', '<', to);
   const matches = await q;
   const cells = matches.length ? await db('score_cells').whereIn('match_id', matches.map((m) => m.id)) : [];

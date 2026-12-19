@@ -4,6 +4,7 @@ import { bool } from '../db/dialect.js';
 import { LIVE_STATUSES, findTransition } from './matchStates.js';
 import { remainingAt } from './timerMath.js';
 import { cardsOf, matchTotals, pointsWinner } from './totals.js';
+import { assertNotFeeding } from './bracket.js';
 
 const now = () => Date.now();
 
@@ -215,6 +216,7 @@ export async function koReject(trx, match, actor) {
 // so it can be corrected and decided again. Logged as an 'undo' with what the result was.
 export async function reopen(trx, match, actor) {
   move(match, 'match:reopen', actor);
+  await assertNotFeeding(trx, match);
   const live = await trx('matches')
     .where({ event_id: match.event_id })
     .whereIn('status', LIVE_STATUSES)
@@ -239,6 +241,7 @@ export async function reopen(trx, match, actor) {
 
 export async function cancel(trx, match, actor) {
   move(match, 'match:cancel', actor);
+  await assertNotFeeding(trx, match);
   const scored = await trx('score_cells').where({ match_id: match.id, touched: true }).first();
   if (scored) throw new AppError('INVALID_TRANSITION');
   const t = now();
