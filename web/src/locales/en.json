@@ -624,5 +624,18 @@
     "typeHelp": "Type both teams' points, pick the winner and save. The winner moves to the next round by itself. A result can be changed until the next-round fight has started.",
     "saveResult": "Save result",
     "resultSaved": "Result saved"
+  },
+  "spot": {
+    "title": "Team on screen",
+    "pick": "Pick a team…",
+    "show": "Show on screen",
+    "hide": "Hide team",
+    "showing": "On screen now: {team}",
+    "help": "The team's card (logo, name, today's rank) shows over everything in OBS until you hide it.",
+    "team": "Team",
+    "rank": "Rank",
+    "points": "Points",
+    "wins": "Wins",
+    "losses": "Losses"
   }
 }

@@ -140,6 +140,16 @@ router.put('/events/:id/overlay', staffOrAdmin, async (req, res) => {
   res.status(204).end();
 });
 
+// Team on screen: OBS shows this team's card over everything until it is cleared (teamId null).
+router.put('/events/:id/spotlight', staffOrAdmin, async (req, res) => {
+  const id = eventParam(req);
+  const { teamId } = S.Spotlight.parse(req.body);
+  if (teamId != null) await checkTeams(id, [teamId]);
+  await k()('events').where({ id }).update({ spotlight_team_id: teamId, updated_at: now() });
+  await sendEventState(id);
+  res.status(204).end();
+});
+
 // What the full-screen overlay shows: auto (end-of-match sequence) / match / leaderboard.
 router.put('/events/:id/full-view', staffOrAdmin, async (req, res) => {
   const id = eventParam(req);
@@ -320,6 +330,7 @@ router.delete('/events/:id/teams/:teamId', admin, async (req, res) => {
   const used = await k()('matches').where((q) => q.where({ team_a_id: teamId }).orWhere({ team_b_id: teamId })).first();
   if (used) throw new AppError('IN_USE');
   await k()('score_adjustments').where({ team_id: teamId, event_id: id }).del();
+  await k()('events').where({ id, spotlight_team_id: teamId }).update({ spotlight_team_id: null });
   await k()('teams').where({ id: teamId, event_id: id }).del();
   await sendEventState(id);
   res.status(204).end();

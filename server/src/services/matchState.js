@@ -125,6 +125,7 @@ export function eventView(e) {
     overlayLayout: e.overlay_layout,
     fullView: e.full_view ?? 'auto',
     onScreenMatchId: e.on_screen_match_id,
+    spotlightTeamId: e.spotlight_team_id ?? null,
     archivedAt: e.archived_at,
   };
 }

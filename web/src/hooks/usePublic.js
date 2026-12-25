@@ -26,6 +26,7 @@ export function usePublic(slug, client) {
   const [status, setStatus] = useState('reconnecting');
   const [error, setError] = useState(null);
   const onScreenId = useRef(null);
+  const spotId = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -37,6 +38,7 @@ export function usePublic(slug, client) {
       if (!alive) return null;
       setLive(data);
       onScreenId.current = data.onScreen?.matchId ?? null;
+      spotId.current = data.event.spotlightTeamId ?? null;
       acceptMatch(data.onScreen ?? null);
       return data;
     };
@@ -58,7 +60,11 @@ export function usePublic(slug, client) {
           if (s.status === 'finished') load().catch(() => {});
         });
         socket.on('screen:changed', () => load().catch(() => {}));
-        socket.on('event:state', (p) => setLive((cur) => (cur ? { ...cur, event: { ...cur.event, ...pickEvent(p.event) } } : cur)));
+        socket.on('event:state', (p) => {
+          setLive((cur) => (cur ? { ...cur, event: { ...cur.event, ...pickEvent(p.event) } } : cur));
+          // A team was put on (or taken off) the screen: reload for its card.
+          if ((p.event?.spotlightTeamId ?? null) !== spotId.current) load().catch(() => {});
+        });
         socket.on('viewers:count', setViewers);
       })
       .catch((e) => alive && setError(e.message));
@@ -72,6 +78,6 @@ export function usePublic(slug, client) {
 }
 
 function pickEvent(e) {
-  const { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount } = e;
-  return { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount };
+  const { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount, spotlightTeamId } = e;
+  return { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount, spotlightTeamId };
 }

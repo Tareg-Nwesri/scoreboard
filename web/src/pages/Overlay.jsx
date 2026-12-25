@@ -21,6 +21,8 @@ import { useLeaderboard } from '../hooks/useLeaderboard.js';
 import { buzz } from '../lib/buzzer.js';
 import { themeOf } from '../lib/theme.js';
 import '../styles/motion.css';
+import Logo from '../components/Logo.jsx';
+import { formatNumber } from '../lib/format.js';
 import { useFollowOnAir } from '../hooks/useFollowOnAir.js';
 
 const OUT_MS = 450;
@@ -121,7 +123,7 @@ export default function Overlay() {
   const [params] = useSearchParams();
   const { live, match } = usePublic(slug, 'overlay');
   const fixedLayout = params.get('layout');
-  const { data: board } = useLeaderboard(slug, null, { enabled: fixedLayout !== 'bar' });
+  const { data: board } = useLeaderboard(slug, null, { enabled: fixedLayout !== 'bar' || !!live?.spotlight });
   const { t, lang: uiLang, setLang } = useI18n();
   const obsActive = useObsActive();
   const [showWinner, setShowWinner] = useState(false);
@@ -129,6 +131,7 @@ export default function Overlay() {
   const [onAir, obsEntry] = useObsEntrance(animate ? Number(params.get('enterDelay') ?? 450) || 0 : 0);
   // While the exit plays after the match leaves the screen, keep drawing the last one.
   const lastMatch = useRef(null);
+  const lastSpot = useRef(null);
   if (match) lastMatch.current = match;
   // The graphics are drawn for a 1280-wide screen (the mockup) and scaled to the real width,
   // so 1920 x 1080 in OBS gives exactly the mockup's proportions at 1.5x.
@@ -178,10 +181,23 @@ export default function Overlay() {
   // (not on a source fixed to ?layout=bar, which never loads the board).
   if (fullMode === 'leaderboard' && wantLayout !== 'hidden' && fixedLayout !== 'bar' && board) target = 'full:board';
   if (target === 'full:none') target = 'hidden';
+  // Team on screen (picked in live control) shows over everything, on every overlay source.
+  if (live?.spotlight) target = `spot:${live.spotlight.id}`;
   const [shown, phase] = usePresence(target, animate);
   const [layout, view] = shown.split(':');
   const shownMatch = match ?? lastMatch.current;
-  if (!live || layout === 'hidden' || (view !== 'board' && !shownMatch)) return null;
+  if (live?.spotlight) lastSpot.current = live.spotlight;
+  if (live && layout === 'spot' && lastSpot.current) {
+    const fxs = `${animate ? '' : 'ov-anim-off '}ov-${phase}${onAir ? '' : ' ov-wait'}`;
+    return (
+      <div key={`${shown}:${obsEntry}`} className={fxs} style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ transform: `scale(${scale})` }}>
+          <TeamSpotlight team={lastSpot.current} event={live.event} board={board} t={t} />
+        </div>
+      </div>
+    );
+  }
+  if (!live || layout === 'hidden' || layout === 'spot' || (view !== 'board' && !shownMatch)) return null;
   const th = themeOf(live.event);
   const fx = `${animate ? '' : 'ov-anim-off '}ov-${phase}${onAir ? '' : ' ov-wait'}`;
   const fxKey = `${shown}:${view === 'board' ? 'lb' : shownMatch.matchId}:${obsEntry}`;
@@ -223,6 +239,44 @@ export default function Overlay() {
             <div className="h ov-check" style={{ background: 'var(--red)', color: '#fff', padding: '10px 44px 12px', fontSize: 30, letterSpacing: 2, clipPath: 'polygon(14px 0,calc(100% - 14px) 0,100% 100%,0 100%)' }}>
               {shownMatch.status === 'ko_pending' ? t('public.koReview') : t('public.refereeCheck')}
             </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Team on screen: one team's card (logo, name, today's rank and points), drawn at 1280 width.
+function TeamSpotlight({ team, event, board, t }) {
+  const th = themeOf(event);
+  const row = board?.rows?.find((r) => r.teamId === team.id);
+  const d = event.digits;
+  const color = team.color || th.a;
+  const stat = (label, value, strong) => (
+    <div style={{ flex: 1, textAlign: 'center', padding: '10px 6px', background: strong ? color : 'var(--ink, #111318)', color: '#fff' }}>
+      <div className="num" style={{ fontSize: 46, lineHeight: 1.05 }}>{value}</div>
+      <div style={{ fontSize: 16, fontWeight: 700, opacity: 0.85 }}>{label}</div>
+    </div>
+  );
+  return (
+    <div style={{ inlineSize: 760, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div className="ov-title" style={{ background: th.c, color: '#fff', padding: '8px 30px 10px', clipPath: 'polygon(12px 0,calc(100% - 12px) 0,100% 100%,0 100%)' }}>
+        <h1 className="h" style={{ margin: 0, fontSize: 24, lineHeight: 1.3 }}><bdi>{event.name}</bdi></h1>
+      </div>
+      <div className="ov-centre" style={{ alignSelf: 'stretch', background: '#fff', boxShadow: '0 6px 24px rgba(0,0,0,.35)', borderBlockStart: `14px solid ${color}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 28, padding: '28px 32px' }}>
+          <Logo url={team.logoUrl} text={team.shortName} size={200} color="#fff" style={{ background: team.logoUrl ? '#fff' : color, flex: 'none' }} />
+          <div style={{ minInlineSize: 0 }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color }}>{t('spot.team')}</div>
+            <bdi className="h" style={{ display: 'block', fontSize: 58, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{team.name}</bdi>
+          </div>
+        </div>
+        {row && (
+          <div style={{ display: 'flex', gap: 4 }}>
+            {stat(t('spot.rank'), formatNumber(row.rank, d), true)}
+            {stat(t('spot.points'), formatNumber(row.points, d))}
+            {stat(t('spot.wins'), formatNumber(row.wins, d))}
+            {stat(t('spot.losses'), formatNumber(row.losses, d))}
           </div>
         )}
       </div>

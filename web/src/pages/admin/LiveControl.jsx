@@ -128,6 +128,17 @@ function Live({ event, socket, role, reloadEvent, dock }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [event.fullView, setFullView]);
 
+  const [spotPick, setSpotPick] = useState('');
+  const setSpotlight = async (teamId) => {
+    try {
+      await put(`/events/${event.id}/spotlight`, { teamId });
+      reloadEvent?.();
+    } catch (e) {
+      showToast(t(`errors.${e.code}`));
+    }
+  };
+  const spotTeam = (event.teams ?? []).find((x) => x.id === event.spotlightTeamId);
+
   const setLayout = async (overlayLayout) => {
     try {
       await put(`/events/${event.id}/overlay`, { overlayLayout });
@@ -169,6 +180,24 @@ function Live({ event, socket, role, reloadEvent, dock }) {
       {offScreen
         ? <div className="small" style={{ fontWeight: 600, color: 'var(--red-ink)' }}>{t('live.fullView.offNote')}</div>
         : <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
+      <div className="stack" style={{ gap: 6, borderBlockStart: '1px solid var(--line)', paddingBlockStart: 10 }}>
+        <span className="small" style={{ fontWeight: 600 }}>{t('spot.title')}</span>
+        {spotTeam ? (
+          <div className="row" style={{ alignItems: 'center' }}>
+            <span className="grow" style={{ fontWeight: 700, color: 'var(--ok)' }}>{t('spot.showing', { team: '\u2068' + spotTeam.name + '\u2069' })}</span>
+            <button type="button" className="btn-red" onClick={() => setSpotlight(null)}>{t('spot.hide')}</button>
+          </div>
+        ) : (
+          <div className="row" style={{ alignItems: 'center' }}>
+            <select className="in grow" value={spotPick} onChange={(e) => setSpotPick(e.target.value)} aria-label={t('spot.pick')}>
+              <option value="">{t('spot.pick')}</option>
+              {(event.teams ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+            <button type="button" className="btn" disabled={!spotPick} onClick={() => setSpotlight(Number(spotPick))}>{t('spot.show')}</button>
+          </div>
+        )}
+        <div className="small muted">{t('spot.help')}</div>
+      </div>
       {!state && <div className="small" style={{ fontWeight: 600 }}>{t('live.noMatchBoard')}</div>}
       <MiniBoard board={board} th={th} d={d} lang={lang} dim={offScreen} />
       <div className="small muted">{offScreen ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>

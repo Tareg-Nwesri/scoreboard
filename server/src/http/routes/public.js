@@ -34,7 +34,8 @@ export async function livePayload(slug) {
   }
   const ev = eventView(e);
   return {
-    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme, overlayLayout: ev.overlayLayout, fullView: ev.fullView, showViewerCount: ev.showViewerCount },
+    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme, overlayLayout: ev.overlayLayout, fullView: ev.fullView, showViewerCount: ev.showViewerCount, spotlightTeamId: ev.spotlightTeamId },
+    spotlight: e.spotlight_team_id ? (teams[e.spotlight_team_id] ?? null) : null,
     onScreen,
     upcoming,
     results,
