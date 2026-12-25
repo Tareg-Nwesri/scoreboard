@@ -1,6 +1,7 @@
 {
   "name": "scoreboard-obs-bridge",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "description": "Drives OBS (stingers, replays) from the scoreboard's public live feed",
