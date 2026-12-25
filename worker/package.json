@@ -1,6 +1,7 @@
 {
   "name": "scoreboard-worker",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "cd .. && npm ci && npm run build:mirror -w web",

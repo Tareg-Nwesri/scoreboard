@@ -19,8 +19,8 @@ const TEXT = {
     criteria: ['الضرر', 'الهجوم', 'السيطرة'], referees: ['سارة', 'عمر', 'لينا', 'خالد'],
   },
   en: {
-    event: 'Robot Combat Cup', round: 'Round 1', operator: 'Operator',
-    teams: ['Iron Jaw', 'Volt Hammer', 'Steel Mantis', 'Fire Box', 'Byte Crusher', 'Nova Spinner', 'Storm', 'Falcon', 'Destroyer', 'Bolt'],
+    event: 'Robot Fight Demo', round: 'Round 1', operator: 'Operator',
+    teams: ['Iron Jaw', 'Volt Hammer', 'Steel Mantis', 'Fire Box', 'Byte Crusher', 'Spin Nova', 'Storm', 'Falcon', 'Destroyer', 'Bolt'],
     criteria: ['Damage', 'Aggression', 'Control'], referees: ['Sara', 'Omar', 'Lina', 'Khaled'],
   },
 };
