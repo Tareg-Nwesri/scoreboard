@@ -119,6 +119,8 @@ export function eventView(e) {
     combineMethod: e.combine_method,
     showLiveScores: bool(e.show_live_scores),
     showViewerCount: bool(e.show_viewer_count),
+    showBoardPoints: e.show_board_points == null ? true : bool(e.show_board_points),
+    showSpotPoints: e.show_spot_points == null ? true : bool(e.show_spot_points),
     peakViewers: e.peak_viewers,
     timerDefaultMs: e.timer_default_ms,
     theme: json(e.theme),

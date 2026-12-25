@@ -1,12 +1,13 @@
 // Leaderboard rows in the face-off look: black rank block, team colour edge, logo, name,
-// small W/D/L columns and a black points block (red for the leader).
+// small W/D/L columns and a black points block (red for the leader). `hidePoints` (event setting,
+// audience screens only) leaves the points block out; the order stays the same.
 // `dense` (OBS, two columns): shorter rows given by `rowHeight`, only W and L; `offset` continues
 // the slide-in order from the first column.
 import Logo from './Logo.jsx';
 import { formatNumber } from '../lib/format.js';
 import { useI18n } from '../i18n.js';
 
-export default function LeaderboardTable({ rows, digits, size = 'page', max = null, stagger = false, dense = false, rowHeight = null, offset = 0 }) {
+export default function LeaderboardTable({ rows, digits, size = 'page', max = null, stagger = false, dense = false, rowHeight = null, offset = 0, hidePoints = false }) {
   const { t } = useI18n();
   const big = size === 'obs';
   const small = size === 'compact';
@@ -40,10 +41,10 @@ export default function LeaderboardTable({ rows, digits, size = 'page', max = nu
                 {size === 'page' && stat(r.koWins, 'koShort')}
               </div>
             )}
-            <div role="cell" className="num" style={{ inlineSize: dense ? 92 : big ? 110 : small ? 64 : 84, flex: 'none', background: leader ? 'var(--red)' : 'var(--ink)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
+            {!hidePoints && <div role="cell" className="num" style={{ inlineSize: dense ? 92 : big ? 110 : small ? 64 : 84, flex: 'none', background: leader ? 'var(--red)' : 'var(--ink)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
               <span style={{ fontSize: dense ? Math.min(32, Math.round(h * 0.56)) : big ? 34 : small ? 24 : 30 }}>{n(r.points)}</span>
               {!small && !(dense && h < 48) && <span style={{ fontSize: big ? 13 : 11, fontFamily: 'var(--font-body)', fontWeight: 600, opacity: 0.75, marginBlockStart: 2 }}>{t('board.points')}</span>}
-            </div>
+            </div>}
           </div>
         );
       })}

@@ -68,7 +68,7 @@ export default function Board({ obs = false }) {
           <h2 className="h" style={{ margin: 0, fontSize: 24 }}>{dayTitle(data.day, t, lang)}</h2>
           <span className="small muted">{isToday ? t('board.since', { time: dayDate(data.day.startedAt, lang) }) : `${dayDate(data.day.startedAt, lang)} – ${dayDate(data.day.closedAt, lang)}`}</span>
         </div>
-        {data.rows.length === 0 ? <div className="card muted">{t('board.empty')}</div> : <LeaderboardTable rows={data.rows} digits={ev.digits} size={window.innerWidth < 560 ? 'compact' : 'page'} />}
+        {data.rows.length === 0 ? <div className="card muted">{t('board.empty')}</div> : <LeaderboardTable rows={data.rows} digits={ev.digits} hidePoints={data.event.showBoardPoints === false} size={window.innerWidth < 560 ? 'compact' : 'page'} />}
         {isToday && !anyPlayed && data.rows.length > 0 && <div className="small muted">{t('board.noMatches')}</div>}
       </main>
 
@@ -116,7 +116,7 @@ export function LeaderboardPanel({ data, top = null, t, lang, stagger = false })
   const perCol = two ? Math.ceil(rows.length / 2) : rows.length;
   const rowHeight = two ? Math.max(30, Math.min(56, Math.floor(ROWS_SPACE / perCol) - 6)) : null;
   const table = (list, offset = 0) => (
-    <LeaderboardTable rows={list} digits={data.event.digits} size="obs" stagger={stagger} dense={two} rowHeight={rowHeight} offset={offset} />
+    <LeaderboardTable rows={list} digits={data.event.digits} hidePoints={data.event.showBoardPoints === false} size="obs" stagger={stagger} dense={two} rowHeight={rowHeight} offset={offset} />
   );
   return (
     <div style={{ inlineSize: two ? 1220 : 860, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

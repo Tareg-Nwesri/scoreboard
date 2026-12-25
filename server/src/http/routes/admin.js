@@ -54,7 +54,7 @@ function eventColumns(b) {
   const map = {
     name: 'name', slug: 'slug', language: 'language', digits: 'digits', pointsMode: 'points_mode',
     scorerMode: 'scorer_mode', combineMethod: 'combine_method', showLiveScores: 'show_live_scores',
-    showViewerCount: 'show_viewer_count', timerDefaultMs: 'timer_default_ms', logoPath: 'logo_path',
+    showViewerCount: 'show_viewer_count', showBoardPoints: 'show_board_points', showSpotPoints: 'show_spot_points', timerDefaultMs: 'timer_default_ms', logoPath: 'logo_path',
     overlayLayout: 'overlay_layout', fullView: 'full_view',
   };
   const row = {};
@@ -128,6 +128,7 @@ router.put('/events/:id', admin, async (req, res) => {
     throw e;
   }
   await sendEventState(id);
+  if (b.showBoardPoints !== undefined || b.showSpotPoints !== undefined) await sendLeaderboardChanged(id);
   res.json(eventView(await getEvent(id)));
 });
 

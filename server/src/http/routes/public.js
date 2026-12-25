@@ -78,7 +78,7 @@ export async function boardPayload(slug, dayId = null) {
   const e = await eventBySlug(knex, slug);
   const ev = eventView(e);
   return {
-    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme },
+    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme, showBoardPoints: ev.showBoardPoints, showSpotPoints: ev.showSpotPoints },
     ...(await leaderboard(knex, e.id, dayId)),
   };
 }

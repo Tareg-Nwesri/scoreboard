@@ -275,7 +275,7 @@ function TeamSpotlight({ team, event, board, t }) {
         {row && (
           <div style={{ display: 'flex', gap: 4 }}>
             {stat(t('spot.rank'), formatNumber(row.rank, d), true)}
-            {stat(t('spot.points'), formatNumber(row.points, d))}
+            {board.event?.showSpotPoints !== false && stat(t('spot.points'), formatNumber(row.points, d))}
             {stat(t('spot.wins'), formatNumber(row.wins, d))}
             {stat(t('spot.losses'), formatNumber(row.losses, d))}
           </div>

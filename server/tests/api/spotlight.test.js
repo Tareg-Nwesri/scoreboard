@@ -22,4 +22,15 @@ describe('team on screen', () => {
     live = (await request(srv.app).get(`/api/live/${s.ev.slug}`).expect(200)).body;
     expect(live.spotlight).toBeNull();
   });
+
+  it('hides points on the audience leaderboard and team card when switched off', async () => {
+    const s = await seedEvent(agent, { referees: 0 });
+    let b = (await request(srv.app).get(`/api/leaderboard/${s.ev.slug}`).expect(200)).body;
+    expect(b.event.showBoardPoints).toBe(true);
+    expect(b.event.showSpotPoints).toBe(true);
+    await agent.put(`/api/events/${s.ev.id}`).send({ showBoardPoints: false, showSpotPoints: false }).expect(200);
+    b = (await request(srv.app).get(`/api/leaderboard/${s.ev.slug}`).expect(200)).body;
+    expect(b.event.showBoardPoints).toBe(false);
+    expect(b.event.showSpotPoints).toBe(false);
+  });
 });

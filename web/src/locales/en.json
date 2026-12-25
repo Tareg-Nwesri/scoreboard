@@ -335,7 +335,9 @@
     "onAirBar": "Bar",
     "onAirFull": "Full screen",
     "onAirDraw": "Draw wheel",
-    "onAirBoard": "Leaderboard"
+    "onAirBoard": "Leaderboard",
+    "boardPoints": "Show points on the audience leaderboard (public page and OBS)",
+    "spotPoints": "Show points on the \"team on screen\" card"
   },
   "referee": {
     "title": "Match {n} · Your card",

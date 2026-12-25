@@ -21,6 +21,8 @@ export const EventCreate = z.object({
   combineMethod: z.enum(['sum', 'average', 'none']).default('sum'),
   showLiveScores: z.boolean().default(true),
   showViewerCount: z.boolean().default(false),
+  showBoardPoints: z.boolean().default(true),
+  showSpotPoints: z.boolean().default(true),
   timerDefaultMs: z.number().int().min(10_000).max(3_600_000).default(180_000),
   theme: Theme.nullable().optional(),
   logoPath: z.string().max(200).nullable().optional(),

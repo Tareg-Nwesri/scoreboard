@@ -18,6 +18,7 @@ export default function Settings() {
       setForm({
         name: event.name, slug: event.slug, logoPath: event.logoPath, language: event.language, digits: event.digits,
         minutes: event.timerDefaultMs / 60000, showLiveScores: event.showLiveScores, showViewerCount: event.showViewerCount,
+        showBoardPoints: event.showBoardPoints !== false, showSpotPoints: event.showSpotPoints !== false,
         theme: { teamA: event.theme?.teamA ?? '#d7263d', teamB: event.theme?.teamB ?? '#1b6fe0', centre: event.theme?.centre ?? '#111318' },
       });
     }
@@ -69,6 +70,8 @@ export default function Settings() {
         </div>
         <label className="check"><input type="checkbox" checked={form.showLiveScores} onChange={(e) => setForm({ ...form, showLiveScores: e.target.checked })} />{t('settings.liveScores')}</label>
         <label className="check"><input type="checkbox" checked={form.showViewerCount} onChange={(e) => setForm({ ...form, showViewerCount: e.target.checked })} />{t('settings.viewerCount')}</label>
+        <label className="check"><input type="checkbox" checked={form.showBoardPoints} onChange={(e) => setForm({ ...form, showBoardPoints: e.target.checked })} />{t('settings.boardPoints')}</label>
+        <label className="check"><input type="checkbox" checked={form.showSpotPoints} onChange={(e) => setForm({ ...form, showSpotPoints: e.target.checked })} />{t('settings.spotPoints')}</label>
         <div className="row">
           <span style={{ fontWeight: 600 }}>{t('settings.theme')}</span>
           <Field label={t('settings.teamA')}><input className="in" type="color" value={form.theme.teamA} onChange={(e) => theme('teamA', e.target.value)} style={{ inlineSize: 80, padding: 2 }} /></Field>
