@@ -52,44 +52,61 @@ export default function Settings() {
   };
   const theme = (k, v) => setForm({ ...form, theme: { ...form.theme, [k]: v } });
 
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const audience = ['showLiveScores', 'showViewerCount', 'showBoardPoints', 'showSpotPoints'];
+  const audienceLabel = { showLiveScores: 'liveScores', showViewerCount: 'viewerCount', showBoardPoints: 'boardPoints', showSpotPoints: 'spotPoints' };
+
   return (
     <Page title={t('settings.title')} actions={<a className="btn-ghost" href={`/api/events/${event.id}/results.csv`} style={{ padding: '10px 16px', textDecoration: 'none', border: '1px solid var(--line-2)', background: '#fff', fontWeight: 600 }}>{t('settings.export')}</a>}>
-      <OnAir event={event} t={t} />
-      <form className="card stack" onSubmit={save} style={{ maxInlineSize: 720 }}>
-        <Field label={t('settings.name')}><input className="in" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={120} /></Field>
-        <Field label={t('settings.slug')}><input className="in" dir="ltr" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} pattern="[a-z0-9-]{2,40}" required /></Field>
-        <Field label={t('settings.logo')}><LogoUpload value={form.logoPath} text="" onChange={(logoPath) => setForm({ ...form, logoPath })} /></Field>
-        <div className="row">
-          <Field label={t('settings.language')} style={{ flex: '1 1 200px' }}>
-            <select className="in" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}><option value="ar">العربية</option><option value="en">English</option></select>
-          </Field>
-          <Field label={t('settings.digits')} style={{ flex: '1 1 200px' }}>
-            <select className="in" value={form.digits} onChange={(e) => setForm({ ...form, digits: e.target.value })}><option value="latin">{t('settings.latin')}</option><option value="arabic">{t('settings.arabic')}</option></select>
-          </Field>
-          <Field label={t('settings.timer')} style={{ flex: '1 1 200px' }}><input className="in" type="number" step="0.5" min="0.5" max="60" value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} required /></Field>
+      <div className="split">
+        <form className="split-main card stack set-main" onSubmit={save}>
+          <h2>{t('settings.secEvent')}</h2>
+          <div className="set-grid">
+            <Field label={t('settings.name')}><input className="in" value={form.name} onChange={set('name')} required maxLength={120} /></Field>
+            <Field label={t('settings.slug')}><input className="in" dir="ltr" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} pattern="[a-z0-9-]{2,40}" required /></Field>
+          </div>
+          <Field label={t('settings.logo')}><LogoUpload value={form.logoPath} text="" onChange={(logoPath) => setForm({ ...form, logoPath })} /></Field>
+
+          <h2>{t('settings.secDisplay')}</h2>
+          <div className="set-grid set-grid-3">
+            <Field label={t('settings.language')}>
+              <select className="in" value={form.language} onChange={set('language')}><option value="ar">العربية</option><option value="en">English</option></select>
+            </Field>
+            <Field label={t('settings.digits')}>
+              <select className="in" value={form.digits} onChange={set('digits')}><option value="latin">{t('settings.latin')}</option><option value="arabic">{t('settings.arabic')}</option></select>
+            </Field>
+            <Field label={t('settings.timer')}><input className="in" type="number" step="0.5" min="0.5" max="60" value={form.minutes} onChange={set('minutes')} required /></Field>
+          </div>
+
+          <h2>{t('settings.secAudience')}</h2>
+          <div className="set-grid set-grid-2">
+            {audience.map((k) => (
+              <label key={k} className="check"><input type="checkbox" checked={form[k]} onChange={set(k)} />{t(`settings.${audienceLabel[k]}`)}</label>
+            ))}
+          </div>
+
+          <h2>{t('settings.theme')}</h2>
+          <div className="row">
+            <Field label={t('settings.teamA')}><input className="in" type="color" value={form.theme.teamA} onChange={(e) => theme('teamA', e.target.value)} style={{ inlineSize: 80, padding: 2 }} /></Field>
+            <Field label={t('settings.centre')}><input className="in" type="color" value={form.theme.centre} onChange={(e) => theme('centre', e.target.value)} style={{ inlineSize: 80, padding: 2 }} /></Field>
+            <Field label={t('settings.teamB')}><input className="in" type="color" value={form.theme.teamB} onChange={(e) => theme('teamB', e.target.value)} style={{ inlineSize: 80, padding: 2 }} /></Field>
+          </div>
+
+          <div className="row set-save"><button className="btn">{t('app.save')}</button>{msg && <span style={{ color: 'var(--ok)', fontWeight: 600 }}>{msg}</span>}</div>
+          <ErrorLine error={err} t={t} />
+        </form>
+
+        <div className="stack set-side" style={{ flex: '1 1 340px', minInlineSize: 0, gap: 16 }}>
+          <OnAir event={event} t={t} />
+          <form className="split-side card stack" onSubmit={changePw} style={{ flex: 'none' }}>
+            <h2>{t('settings.password')}</h2>
+            <Field label={t('settings.current')}><input className="in" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required /></Field>
+            <Field label={t('settings.next')}><input className="in" type="password" autoComplete="new-password" minLength={8} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required /></Field>
+            <div><button className="btn">{t('app.save')}</button></div>
+          </form>
+          <BackupCopy t={t} />
         </div>
-        <label className="check"><input type="checkbox" checked={form.showLiveScores} onChange={(e) => setForm({ ...form, showLiveScores: e.target.checked })} />{t('settings.liveScores')}</label>
-        <label className="check"><input type="checkbox" checked={form.showViewerCount} onChange={(e) => setForm({ ...form, showViewerCount: e.target.checked })} />{t('settings.viewerCount')}</label>
-        <label className="check"><input type="checkbox" checked={form.showBoardPoints} onChange={(e) => setForm({ ...form, showBoardPoints: e.target.checked })} />{t('settings.boardPoints')}</label>
-        <label className="check"><input type="checkbox" checked={form.showSpotPoints} onChange={(e) => setForm({ ...form, showSpotPoints: e.target.checked })} />{t('settings.spotPoints')}</label>
-        <div className="row">
-          <span style={{ fontWeight: 600 }}>{t('settings.theme')}</span>
-          <Field label={t('settings.teamA')}><input className="in" type="color" value={form.theme.teamA} onChange={(e) => theme('teamA', e.target.value)} style={{ inlineSize: 80, padding: 2 }} /></Field>
-          <Field label={t('settings.centre')}><input className="in" type="color" value={form.theme.centre} onChange={(e) => theme('centre', e.target.value)} style={{ inlineSize: 80, padding: 2 }} /></Field>
-          <Field label={t('settings.teamB')}><input className="in" type="color" value={form.theme.teamB} onChange={(e) => theme('teamB', e.target.value)} style={{ inlineSize: 80, padding: 2 }} /></Field>
-        </div>
-        <div className="row"><button className="btn">{t('app.save')}</button>{msg && <span style={{ color: 'var(--ok)', fontWeight: 600 }}>{msg}</span>}</div>
-        <ErrorLine error={err} t={t} />
-      </form>
-      <form className="card stack" onSubmit={changePw} style={{ maxInlineSize: 720 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>{t('settings.password')}</h2>
-        <div className="row">
-          <Field label={t('settings.current')} style={{ flex: '1 1 220px' }}><input className="in" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required /></Field>
-          <Field label={t('settings.next')} style={{ flex: '1 1 220px' }}><input className="in" type="password" autoComplete="new-password" minLength={8} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required /></Field>
-        </div>
-        <div><button className="btn">{t('app.save')}</button></div>
-      </form>
-      <BackupCopy t={t} />
+      </div>
     </Page>
   );
 }
@@ -119,24 +136,42 @@ function OnAir({ event, t }) {
   const base = window.location.origin;
   const links = [['onAirBar', '/overlay/current?layout=bar'], ['onAirFull', '/overlay/current?layout=full'], ['onAirDraw', '/overlay/current/draw'], ['onAirBoard', '/overlay/current/board']];
   return (
-    <section className="card stack" style={{ maxInlineSize: 720, borderInlineStart: `6px solid ${isThis ? 'var(--ok)' : 'var(--line-2)'}` }}>
-      <h2 style={{ margin: 0, fontSize: 16 }}>{t('settings.onAir')}</h2>
+    <section className="split-side card stack" style={{ flex: 'none' }}>
+      <h2>{t('settings.onAir')}</h2>
       {isThis ? (
-        <div style={{ fontWeight: 700, color: 'var(--ok)' }}>{t('settings.onAirThis')}</div>
+        <div className="row" style={{ gap: 8, fontWeight: 700, color: 'var(--ok)' }}><span className="dot" style={{ background: 'var(--ok)', borderRadius: '50%' }} />{t('settings.onAirThis')}</div>
       ) : (
-        <>
-          <div>{st.chosen && st.event ? t('settings.onAirOther', { name: st.event.name }) : t('settings.onAirNone')}</div>
-          <div><button type="button" className="btn" disabled={busy} onClick={choose}>{t('settings.onAirMake')}</button></div>
-        </>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <span className="small">{st.chosen && st.event ? t('settings.onAirOther', { name: st.event.name }) : t('settings.onAirNone')}</span>
+          <button type="button" className="btn" disabled={busy} onClick={choose}>{t('settings.onAirMake')}</button>
+        </div>
       )}
-      <div className="small muted">{t('settings.onAirHelp')}</div>
-      <div className="stack" style={{ gap: 4 }}>
-        {links.map(([k, path]) => (
-          <div key={k} className="small">{t(`settings.${k}`)}: <code dir="ltr" style={{ userSelect: 'all' }}>{base + path}</code></div>
-        ))}
+      <div className="stack" style={{ gap: 0 }}>
+        {links.map(([k, path]) => <LinkRow key={k} label={t(`settings.${k}`)} url={base + path} t={t} />)}
       </div>
       <ErrorLine error={err} t={t} />
     </section>
+  );
+}
+
+// One OBS link: name, the address (cut to fit) and a copy button.
+function LinkRow({ label, url, t }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setDone(true);
+      setTimeout(() => setDone(false), 1500);
+    } catch {
+      window.prompt(label, url);
+    }
+  };
+  return (
+    <div className="row" style={{ gap: 10, flexWrap: 'nowrap', paddingBlock: 8, borderBlockStart: '1px solid var(--line)' }}>
+      <span style={{ fontWeight: 600, flex: 'none', minInlineSize: 96 }}>{label}</span>
+      <span className="grow small muted" dir="ltr" title={url} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'end' }}>{url.replace(/^https?:\/\/[^/]+/, '')}</span>
+      <button type="button" className="btn-ghost btn-sm" onClick={copy}>{done ? t('app.copied') : t('app.copy')}</button>
+    </div>
   );
 }
 
@@ -162,8 +197,8 @@ function BackupCopy({ t }) {
     }
   };
   return (
-    <section className="card stack" style={{ maxInlineSize: 720 }}>
-      <h2 style={{ margin: 0, fontSize: 16 }}>{t('settings.backupCopy')}</h2>
+    <section className="split-side card stack" style={{ flex: 'none' }}>
+      <h2>{t('settings.backupCopy')}</h2>
       {!st.enabled ? <div className="small muted">{t('settings.backupOff')}</div> : (
         <>
           <div className="small">{t('settings.backupLast')}: <b dir="ltr">{when(st.lastOkAt)}</b>{st.lastOkAt ? ` · ${t('settings.backupRows', { n: st.rows })}` : ''}</div>
