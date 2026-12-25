@@ -160,7 +160,8 @@
     "reopen": "Reopen fight",
     "reopenQ": "Undo this fight's result and put it back on screen at \"time up\"? Scores stay; you can correct them and announce the result again.",
     "abort": "Abort fight (doesn't count)",
-    "abortQ": "Abort this fight? Scores and clock are cleared, it doesn't count, and it goes back to the fights queue to be fought again."
+    "abortQ": "Abort this fight? Scores and clock are cleared, it doesn't count, and it goes back to the fights queue to be fought again.",
+    "previewEmpty": "Nothing is showing in OBS now"
   },
   "matches": {
     "add": "Add to schedule",

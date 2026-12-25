@@ -9,7 +9,6 @@ import { useToast } from '../../hooks/useToast.js';
 import { useI18n } from '../../i18n.js';
 import { formatClock, formatNumber, formatTime } from '../../lib/format.js';
 import { themeOf } from '../../lib/theme.js';
-import { toBoard } from '../../lib/board.js';
 import Clock from '../../components/Clock.jsx';
 import Logo from '../../components/Logo.jsx';
 
@@ -150,7 +149,6 @@ function Live({ event, socket, role, reloadEvent, dock }) {
 
   const teamsById = useMemo(() => Object.fromEntries((event.teams ?? []).map((x) => [x.id, x])), [event.teams]);
   const upcoming = matches.filter((m) => m.status === 'scheduled' || (m.status === 'on_screen' && m.id !== onScreenId));
-  const board = toBoard(state);
   const base = location.origin;
   const isLive = state && ['running', 'paused', 'ko_pending', 'judging'].includes(state.status);
 
@@ -177,30 +175,25 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           })}
         </div>
       </div>
-      {offScreen
-        ? <div className="small" style={{ fontWeight: 600, color: 'var(--red-ink)' }}>{t('live.fullView.offNote')}</div>
-        : <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
-      <div className="stack" style={{ gap: 6, borderBlockStart: '1px solid var(--line)', paddingBlockStart: 10 }}>
+      {!offScreen && <details className="small muted"><summary style={{ cursor: 'pointer' }}>{t('live.fullView.how')}</summary>{t('live.fullView.hint')}</details>}
+      <div className="row" style={{ alignItems: 'center', gap: 8, borderBlockStart: '1px solid var(--line)', paddingBlockStart: 10 }}>
         <span className="small" style={{ fontWeight: 600 }}>{t('spot.title')}</span>
         {spotTeam ? (
-          <div className="row" style={{ alignItems: 'center' }}>
-            <span className="grow" style={{ fontWeight: 700, color: 'var(--ok)' }}>{t('spot.showing', { team: '\u2068' + spotTeam.name + '\u2069' })}</span>
+          <>
+            <span className="grow" style={{ fontWeight: 700, color: 'var(--ok)' }}>{spotTeam.name}</span>
             <button type="button" className="btn-red" onClick={() => setSpotlight(null)}>{t('spot.hide')}</button>
-          </div>
+          </>
         ) : (
-          <div className="row" style={{ alignItems: 'center' }}>
+          <>
             <select className="in grow" value={spotPick} onChange={(e) => setSpotPick(e.target.value)} aria-label={t('spot.pick')}>
               <option value="">{t('spot.pick')}</option>
               {(event.teams ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
             <button type="button" className="btn" disabled={!spotPick} onClick={() => setSpotlight(Number(spotPick))}>{t('spot.show')}</button>
-          </div>
+          </>
         )}
-        <div className="small muted">{t('spot.help')}</div>
       </div>
-      {!state && <div className="small" style={{ fontWeight: 600 }}>{t('live.noMatchBoard')}</div>}
-      <MiniBoard board={board} th={th} d={d} lang={lang} dim={offScreen} />
-      <div className="small muted">{offScreen ? t('live.hiddenNote') : t('live.onObs', { layout: t(`live.layout.${event.overlayLayout ?? 'full'}`) })}</div>
+      <ObsPreview url={`${base}/overlay/${event.slug}`} empty={offScreen && !spotTeam} label={t('live.previewEmpty')} />
     </section>
   );
 
@@ -343,18 +336,6 @@ export function describe(e, t, teamsById) {
   return text;
 }
 
-function MiniBoard({ board, th, d, lang, dim }) {
-  if (!board) return null;
-  const rtl = lang === 'ar';
-  const total = (tm) => formatNumber(tm.total ?? tm.cardsWon, d);
-  return (
-    <div className="mini-board" style={{ display: 'flex', blockSize: 76, opacity: dim ? 0.3 : 1 }}>
-      <div className="h mini-team" style={{ flex: 1, background: th.a, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingInlineEnd: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamA.name}</bdi></div>
-      <div className="num mini-score" style={{ inlineSize: 200, background: th.c, color: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', textAlign: 'center', fontSize: 42 }}><span>{total(board.teamA)}</span><span>{total(board.teamB)}</span></div>
-      <div className="h mini-team" style={{ flex: 1, background: th.b, color: '#fff', clipPath: rtl ? 'polygon(0 0,100% 0,100% 100%,14px 100%)' : 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', display: 'flex', alignItems: 'center', paddingInlineStart: 14, fontSize: 24, minInlineSize: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><bdi>{board.teamB.name}</bdi></div>
-    </div>
-  );
-}
 
 function CardsTable({ state, online, isAdmin, d, th, onCorrect }) {
   const { t } = useI18n();
@@ -564,6 +545,31 @@ function CopyLink({ label, url, strong }) {
     <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
       <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: strong ? 700 : undefined }}>{label}</span>
       <button type="button" className="btn-ghost btn-sm" onClick={copy}>{done ? t('app.copied') : t('app.copy')}</button>
+    </div>
+  );
+}
+
+// What OBS shows right now: the real overlay page in a small 16:9 frame, scaled down from
+// 1920 x 1080 over a dark background (OBS draws it over the camera picture). It is the same page
+// as the OBS browser source, so it moves and changes exactly as OBS does.
+function ObsPreview({ url, empty, label }) {
+  const box = useRef(null);
+  const [scale, setScale] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => setScale(el.clientWidth / 1920);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={box} style={{ position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden', background: '#2a3340', border: '1px solid var(--line)' }}>
+      {scale > 0 && (
+        <iframe title="OBS" src={url} tabIndex={-1} style={{ position: 'absolute', top: 0, left: 0, width: 1920, height: 1080, border: 0, transform: `scale(${scale})`, transformOrigin: 'top left', pointerEvents: 'none', background: 'transparent' }} />
+      )}
+      {empty && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'rgba(255,255,255,.7)', fontWeight: 600 }}>{label}</div>}
     </div>
   );
 }
