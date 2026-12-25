@@ -193,7 +193,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           </>
         )}
       </div>
-      <ObsPreview url={`${base}/overlay/${event.slug}`} empty={offScreen && !spotTeam} label={t('live.previewEmpty')} />
+      <ObsPreview url={`${base}/overlay/${event.slug}?preview=1`} empty={offScreen && !spotTeam} label={t('live.previewEmpty')} />
     </section>
   );
 

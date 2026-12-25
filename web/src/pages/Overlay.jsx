@@ -121,7 +121,8 @@ export default function Overlay() {
   const { slug } = useParams();
   useFollowOnAir(slug);
   const [params] = useSearchParams();
-  const { live, match } = usePublic(slug, 'overlay');
+  // ?preview=1 is live control's small copy of this page: it is not counted as an OBS screen.
+  const { live, match } = usePublic(slug, params.get('preview') ? undefined : 'overlay');
   const fixedLayout = params.get('layout');
   const { data: board } = useLeaderboard(slug, null, { enabled: fixedLayout !== 'bar' || !!live?.spotlight });
   const { t, lang: uiLang, setLang } = useI18n();
