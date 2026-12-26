@@ -20,9 +20,6 @@ services:
       BACKUP_DB_CLIENT: ${BACKUP_DB_CLIENT:-mysql2}
       BACKUP_DB_URL: ${BACKUP_DB_URL:-}
       BACKUP_EVERY_MIN: ${BACKUP_EVERY_MIN:-5}
-      # Optional public mirror on Cloudflare (worker/): e.g. https://score.swe.com.ly + the push secret
-      MIRROR_URL: ${MIRROR_URL:-}
-      MIRROR_SECRET: ${MIRROR_SECRET:-}
     volumes:
       - scoreboard-data:/data
     stop_grace_period: 10s

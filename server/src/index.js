@@ -8,7 +8,6 @@ import { createApp } from './app.js';
 import { createRealtime } from './realtime/index.js';
 import { restoreTimers } from './services/timer.js';
 import { startMirror, stopMirror } from './services/mirror.js';
-import { startPublicMirror } from './services/publicMirror.js';
 
 const knex = getKnex();
 await knex.migrate.latest();
@@ -37,7 +36,6 @@ const server = http.createServer(app);
 createRealtime(server, sessionMiddleware);
 const armed = await restoreTimers();
 startMirror();
-startPublicMirror();
 
 server.listen(config.PORT, config.HOST, () => {
   console.log(`Scoreboard is running (${config.DB_CLIENT}); ${armed} running timer(s) restored`);

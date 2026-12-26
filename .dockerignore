@@ -13,4 +13,3 @@ coverage
 obs-bridge
 *.cmd
 docker-data
-worker
