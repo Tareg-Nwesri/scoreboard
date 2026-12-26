@@ -12,6 +12,17 @@ Everything updates at once. The interface is in Arabic (right-to-left) and Engli
 - **Audience:** public live page, leaderboard page, and a board to embed in a website
 - **OBS automation (optional):** scene changes and highlight replays with the [OBS bridge](obs-bridge/README.md)
 
+## Download for Windows
+
+1. Download **[Scoreboard-Setup.exe](https://github.com/Tareg-Nwesri/scoreboard/releases/latest/download/Scoreboard-Setup.exe)** and open it.
+2. The scoreboard installs, opens and signs you in. Next time, use the **Scoreboard** icon on the desktop.
+
+Windows may say it doesn't know the publisher, because the file isn't signed: choose **More info**, then
+**Run anyway**. If it asks about the network, allow **private networks**, so referees' phones can connect.
+
+Then go to [Set up your event](#3-set-up-your-event). Referee links already have the right address for phones on
+the same Wi-Fi. More about the app: [section 2](#a-windows-app).
+
 ## Contents
 
 1. [Try it in five minutes](#1-try-it-in-five-minutes)
@@ -57,11 +68,28 @@ Your data is in `server/data`. To start again from nothing, stop the server and 
 
 | Way | Choose it when |
 |---|---|
-| [A: Node.js on a laptop](#a-nodejs-on-a-laptop) | Everyone is on the same Wi-Fi and you want the simplest setup |
-| [B: Docker](#b-docker) | You already use Docker |
-| [C: Internet server](#deploy-on-a-server-ubuntu-nginx-pm2) | Phones or the audience connect over the internet |
+| [A: Windows app](#a-windows-app) | Everyone is on the same Wi-Fi and you want the simplest setup |
+| [B: Node.js on a laptop](#b-nodejs-on-a-laptop) | You use a Mac or Linux, or you want to change the code |
+| [C: Docker](#c-docker) | You already use Docker |
+| [D: Internet server](#deploy-on-a-server-ubuntu-nginx-pm2) | Phones or the audience connect over the internet |
 
-### A: Node.js on a laptop
+### A: Windows app
+
+[Download it](#download-for-windows). Closing the window stops the scoreboard, so keep it open during the event.
+
+| To do this | Do this |
+|---|---|
+| Sign in from a phone, a browser or the OBS panel | First set a password in **Settings**. The username is `admin` |
+| Phones can't open the referee links | In the **Phones** menu, pick the address of the Wi-Fi card, then make a **New link** |
+| Back up | **File → Back up now** |
+| Update | Close the app, then download and open the new version. Your data stays, and is backed up first |
+| Move data from another setup | Close the app. Put `scoreboard.db` and the `uploads` folder in `%APPDATA%\Scoreboard\data` |
+| Use the [settings](#12-settings-reference) for a backup copy or the Cloudflare mirror | Put them in `%APPDATA%\Scoreboard\scoreboard.env` and restart |
+
+The app uses port 3000. If another program has it the first time you open the app, it takes the next free one and
+keeps it. The OBS links in **Settings** always have the right number. Uninstalling the app doesn't delete your data.
+
+### B: Node.js on a laptop
 
 1. Do `git clone`, `npm install` and `npm run build` as in section 1.
 2. Find the laptop's address on the Wi-Fi: `ipconfig` on Windows, `ip addr` on Linux,
@@ -96,7 +124,7 @@ Your data is in `server/data`. To start again from nothing, stop the server and 
 
 Give the laptop a fixed address in your router, so the referee links keep working all day.
 
-### B: Docker
+### C: Docker
 
 ```bash
 cp .env.docker.example .env      # Windows PowerShell: copy .env.docker.example .env
@@ -390,7 +418,8 @@ Docker only uses the ones listed in `.env.docker.example`.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `PUBLIC_URL` | `http://localhost:5173` | The address people open; used in referee links |
+| `PUBLIC_URL` | `http://localhost:5173` | The address people open; used in referee links. `auto` uses this computer's network address |
+| `LAN_ADDRESS` | | With `auto` and several network cards: the address to use |
 | `HOST` | `127.0.0.1` | `0.0.0.0` lets other devices connect |
 | `PORT` | `3000` | Port |
 | `SESSION_SECRET` | an unsafe test value | Long random text that protects sign-ins. Always set your own |
@@ -433,7 +462,7 @@ sudo ufw allow 22,80,443/tcp && sudo ufw enable
 **Automatic backups:** run `crontab -e` and add `*/30 * * * * /opt/scoreboard/deploy/backup.sh`.
 
 **If the server or the internet fails:** restore the newest backup on a laptop (section 10) and start it as in
-section 2A. Referee links stay the same except for the address part.
+section 2B. Referee links stay the same except for the address part.
 
 ### Backup copy to MariaDB or MySQL
 
@@ -508,8 +537,14 @@ npm test -w web           # Arabic and English have the same texts
 | `server/` | Node.js, Express, Socket.IO and Knex; SQLite by default |
 | `web/` | React + Vite: all the pages |
 | `obs-bridge/` | Optional program that controls OBS |
+| `desktop/` | The Windows app: runs `server/` and shows `web/` in a window |
 | `worker/` | Optional Cloudflare mirror |
 | `deploy/` | Nginx, PM2 and backup scripts |
+
+**Windows app:** in `desktop/`, run `npm ci`, then `npm run pack` for a program you can start from
+`desktop/dist`, or `npm run dist` on Windows for the installer. To publish a release, raise `version` in
+`desktop/package.json` in a pull request. When it is merged, GitHub builds the installer, tests it on Windows and
+publishes it.
 
 **How live changes stay safe:** every live action runs through `withMatchLock()` (`server/src/db/tx.js`). One
 transaction locks the match, checks that the action wasn't applied before, applies it and writes the history.

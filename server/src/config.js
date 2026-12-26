@@ -7,7 +7,11 @@ const Env = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().default(3000),
   HOST: z.string().default('127.0.0.1'),
+  // 'auto' = this computer's address on the network (see net.js).
   PUBLIC_URL: z.string().default('http://localhost:5173'),
+  LAN_ADDRESS: z.string().default(''),
+  // Set only by the desktop app: lets its own window sign in without a password.
+  DESKTOP_TOKEN: z.string().default(''),
   DB_CLIENT: z.enum(['better-sqlite3', 'pg']).default('better-sqlite3'),
   DB_FILE: z.string().default(path.resolve('data/scoreboard.db')),
   DATABASE_URL: z.string().optional(),

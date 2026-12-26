@@ -1,7 +1,7 @@
 // Socket.IO server: handshake (cookie -> role), rooms, sync, presence, viewer count, rate limit.
 import { Server } from 'socket.io';
 import { getKnex } from '../db/knex.js';
-import { config } from '../config.js';
+import { publicUrl } from '../net.js';
 import { staffActor } from '../http/auth.js';
 import * as S from '../http/schemas.js';
 import { AppError, toPublicError } from '../http/errors.js';
@@ -25,7 +25,7 @@ export function createRealtime(httpServer, sessionMiddleware) {
     try {
       const origin = socket.handshake.headers.origin;
       const host = socket.handshake.headers.host;
-      if (origin && !(origin === new URL(config.PUBLIC_URL).origin || origin.endsWith('//' + host))) {
+      if (origin && !(origin === new URL(publicUrl()).origin || origin.endsWith('//' + host))) {
         return next(new Error('FORBIDDEN'));
       }
       const session = socket.request.session;

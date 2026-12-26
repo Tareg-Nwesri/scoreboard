@@ -39,12 +39,11 @@ export function requireRole(...roles) {
 
 // Writes must come from our own pages (second wall after SameSite cookies).
 export function originCheck(publicUrl) {
-  const allowed = new Set([safeOrigin(publicUrl)]);
   return (req, _res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     const origin = req.get('origin');
     if (!origin) return next(); // not a browser (curl, tests)
-    if (allowed.has(origin) || safeOrigin(origin)?.endsWith('//' + req.get('host'))) return next();
+    if (origin === safeOrigin(publicUrl()) || safeOrigin(origin)?.endsWith('//' + req.get('host'))) return next();
     next(new AppError('FORBIDDEN'));
   };
 }
