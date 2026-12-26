@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { config } from '../../config.js';
 import { getKnex } from '../../db/knex.js';
 import { bool } from '../../db/dialect.js';
 import { AppError } from '../errors.js';
@@ -28,6 +29,17 @@ router.post('/login', async (req, res) => {
   res.status(204).end();
 });
 
+// The desktop app's own window, with the token that only this running app knows.
+router.post('/desktop', async (req, res) => {
+  if (!config.DESKTOP_TOKEN || hashSecret(req.get('x-desktop-token') ?? '') !== hashSecret(config.DESKTOP_TOKEN)) throw new AppError('NOT_FOUND');
+  const user = await getKnex()('admin_users').orderBy('id').first();
+  await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
+  req.session.adminId = user.id;
+  req.session.desktop = true;
+  req.session.locale = user.locale;
+  res.status(204).end();
+});
+
 router.post('/logout', (req, res) => {
   req.session.destroy(() => res.status(204).end());
 });
@@ -36,7 +48,8 @@ router.post('/password', async (req, res) => {
   if (!req.session.adminId) throw new AppError('UNAUTHENTICATED');
   const { current, next } = PasswordChange.parse(req.body);
   const user = await getKnex()('admin_users').where({ id: req.session.adminId }).first();
-  if (!(await bcrypt.compare(current, user.password_hash))) throw new AppError('LOGIN_FAILED');
+  // The desktop window is already on the scoreboard computer, so it can set a password it was never told.
+  if (!req.session.desktop && !(await bcrypt.compare(current, user.password_hash))) throw new AppError('LOGIN_FAILED');
   await getKnex()('admin_users').where({ id: user.id }).update({ password_hash: await bcrypt.hash(next, 12), updated_at: Date.now() });
   res.status(204).end();
 });
@@ -68,7 +81,7 @@ router.post('/link', async (req, res) => {
 router.get('/me', async (req, res) => {
   const actor = await actorFromReq(req);
   if (!actor) throw new AppError('UNAUTHENTICATED');
-  res.json({ role: actor.role, id: actor.id, name: actor.name, locale: actor.locale ?? 'ar', eventId: actor.eventId ?? null });
+  res.json({ role: actor.role, id: actor.id, name: actor.name, locale: actor.locale ?? 'ar', eventId: actor.eventId ?? null, desktop: actor.role === 'admin' && !!req.session.desktop });
 });
 
 export default router;

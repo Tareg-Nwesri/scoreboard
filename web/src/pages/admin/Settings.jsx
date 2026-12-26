@@ -13,6 +13,12 @@ export default function Settings() {
   const [err, setErr] = useState(null);
   const [pw, setPw] = useState({ current: '', next: '' });
 
+  // In the desktop app's own window nobody typed a password to get in, so none is asked for here.
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    get('/auth/me').then((me) => setDesktop(me.desktop)).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (event) {
       setForm({
@@ -99,8 +105,9 @@ export default function Settings() {
         <div className="stack set-side" style={{ flex: '1 1 340px', minInlineSize: 0, gap: 16 }}>
           <OnAir event={event} t={t} />
           <form className="split-side card stack" onSubmit={changePw} style={{ flex: 'none' }}>
-            <h2>{t('settings.password')}</h2>
-            <Field label={t('settings.current')}><input className="in" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required /></Field>
+            <h2>{t(desktop ? 'settings.passwordDesktop' : 'settings.password')}</h2>
+            {desktop && <Field label={t('login.username')}><input className="in" dir="ltr" autoComplete="username" value="admin" readOnly /></Field>}
+            {!desktop && <Field label={t('settings.current')}><input className="in" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required /></Field>}
             <Field label={t('settings.next')}><input className="in" type="password" autoComplete="new-password" minLength={8} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required /></Field>
             <div><button className="btn">{t('app.save')}</button></div>
           </form>

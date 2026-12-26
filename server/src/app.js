@@ -4,6 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import session from 'express-session';
 import { config, isProd } from './config.js';
+import { publicUrl } from './net.js';
 import { getKnex } from './db/knex.js';
 import { KnexSessionStore } from './http/sessionStore.js';
 import { errorHandler, AppError } from './http/errors.js';
@@ -26,7 +27,7 @@ export function createApp() {
     saveUninitialized: false,
     rolling: false,
     // Secure cookies only over https, so the laptop fallback on plain http still works.
-    cookie: { httpOnly: true, secure: isProd && config.PUBLIC_URL.startsWith('https://'), sameSite: 'lax', maxAge: 12 * 3600 * 1000 },
+    cookie: { httpOnly: true, secure: isProd && publicUrl().startsWith('https://'), sameSite: 'lax', maxAge: 12 * 3600 * 1000 },
   });
 
   // Security headers. Nginx may add more; these keep the app safe on its own too.
@@ -43,7 +44,7 @@ export function createApp() {
     next();
   });
 
-  app.use('/api', express.json({ limit: '64kb' }), sessionMiddleware, originCheck(config.PUBLIC_URL));
+  app.use('/api', express.json({ limit: '64kb' }), sessionMiddleware, originCheck(publicUrl));
   app.use('/api/auth', authRoutes);
   app.use('/api/uploads', uploadRoutes);
   app.use('/api', publicRoutes);

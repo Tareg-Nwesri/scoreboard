@@ -2,6 +2,7 @@
 // Usage: demo.js [slug] [ar|en]   (default: demo ar)
 import { getKnex } from '../knex.js';
 import { config } from '../../config.js';
+import { publicUrl } from '../../net.js';
 import { ensureAdmin } from '../seed.js';
 import { hashSecret, newSecret } from '../../http/auth.js';
 
@@ -53,7 +54,7 @@ for (const [i, [short, color]] of looks.entries()) {
 for (const [i, [name, max]] of text.criteria.map((c, n) => [c, [5, 3, 3][n]]).entries()) {
   await knex('criteria').insert({ event_id: eventId, name, min_points: 0, max_points: max, sort_order: i, ...stamp });
 }
-const base = config.PUBLIC_URL.replace(/\/$/, '');
+const base = publicUrl();
 const links = [];
 for (const [i, name] of text.referees.entries()) {
   const secret = newSecret();

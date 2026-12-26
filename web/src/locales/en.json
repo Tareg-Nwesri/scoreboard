@@ -318,6 +318,7 @@
     "centre": "Centre",
     "export": "Download results (CSV)",
     "password": "Change password",
+    "passwordDesktop": "Password for phones and OBS",
     "current": "Current password",
     "next": "New password (8+ characters)",
     "backupCopy": "Backup copy on the home server",

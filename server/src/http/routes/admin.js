@@ -5,7 +5,7 @@ import { bool, json, quickAdds } from '../../db/dialect.js';
 import { AppError } from '../errors.js';
 import * as S from '../schemas.js';
 import { requireRole, newSecret, hashSecret } from '../auth.js';
-import { config } from '../../config.js';
+import { publicUrl } from '../../net.js';
 import { eventView, loadMatchState } from '../../services/matchState.js';
 import { sendEventState, broadcastMatchById } from '../../realtime/bus.js';
 import { presenceFor } from '../../realtime/presence.js';
@@ -48,7 +48,7 @@ const teamView = (t) => ({ id: t.id, eventId: t.event_id, name: t.name, shortNam
 const criterionView = (c) => ({ id: c.id, name: c.name, minPoints: c.min_points, maxPoints: c.max_points, sortOrder: c.sort_order, quickAdds: quickAdds(c) });
 const staffView = (s, online = false) => ({ id: s.id, name: s.name, role: s.role, isHead: bool(s.is_head), canRun: bool(s.can_run), isActive: bool(s.is_active), locale: s.locale, lastSeenAt: s.last_seen_at, online });
 const matchRow = (m) => ({ id: m.id, orderNo: m.order_no, roundLabel: m.round_label, teamAId: m.team_a_id, teamBId: m.team_b_id, status: m.status, scorerMode: m.scorer_mode, combineMethod: m.combine_method, timerLengthMs: m.timer_length_ms, headRefereeId: m.head_referee_id, winnerTeamId: m.winner_team_id, winMethod: m.win_method, version: m.version });
-const staffLink = (role, secret) => `${config.PUBLIC_URL.replace(/\/$/, '')}/${role === 'operator' ? 'op' : 'r'}/${secret}`;
+const staffLink = (role, secret) => `${publicUrl()}/${role === 'operator' ? 'op' : 'r'}/${secret}`;
 
 function eventColumns(b) {
   const map = {

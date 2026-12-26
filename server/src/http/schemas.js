@@ -7,7 +7,7 @@ const actionId = z.string().uuid();
 
 export const Login = z.object({ username: z.string().min(1).max(40), password: z.string().min(1).max(200) });
 export const LinkAuth = z.object({ secret: z.string().min(20).max(100) });
-export const PasswordChange = z.object({ current: z.string().min(1), next: z.string().min(8).max(200) });
+export const PasswordChange = z.object({ current: z.string(), next: z.string().min(8).max(200) });
 
 export const Theme = z.object({ teamA: color, teamB: color, centre: color }).partial();
 

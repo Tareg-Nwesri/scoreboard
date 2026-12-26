@@ -17,6 +17,7 @@ export default function AdminBoard() {
   const [dayId, setDayId] = useState(null);
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
+  const [renaming, setRenaming] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const [toast, showToast] = useToast();
 
@@ -50,15 +51,14 @@ export default function AdminBoard() {
       load();
     }
   };
-  const rename = async (d) => {
-    const label = prompt(t('board.resetLabel'), d.label ?? '');
-    if (label === null) return;
+  const rename = async (d, label) => {
     try {
-      await put(`/events/${event.id}/leaderboard/days/${d.id}`, { label: label.trim() || null });
+      await put(`/events/${event.id}/leaderboard/days/${d.id}`, { label: label || null });
       load();
     } catch (ex) {
       setErr(ex);
     }
+    setRenaming(null);
   };
   const base = location.origin;
 
@@ -98,7 +98,7 @@ export default function AdminBoard() {
                 {on && '● '}{d.closedAt == null ? t('board.today') : dayTitle(d, t, lang)}
                 <div className="small muted" style={{ fontWeight: 400 }}>{dayDate(d.startedAt, lang)}</div>
               </button>
-              {d.closedAt != null && <button type="button" className="btn-ghost btn-sm" onClick={() => rename(d)}>{t('board.rename')}</button>}
+              {d.closedAt != null && <button type="button" className="btn-ghost btn-sm" onClick={() => setRenaming(d)}>{t('board.rename')}</button>}
             </div>
           );
         })}
@@ -117,14 +117,16 @@ export default function AdminBoard() {
   return (
     <Page>
       <Split main={main} side={side} />
-      {confirming && <ResetModal onCancel={() => setConfirming(false)} onConfirm={reset} t={t} />}
+      {confirming && <DayModal danger title={t('board.resetTitle')} body={t('board.resetBody')} action={t('board.resetConfirm')} onCancel={() => setConfirming(false)} onConfirm={reset} t={t} />}
+      {renaming && <DayModal title={t('board.rename')} action={t('app.save')} initial={renaming.label ?? ''} onCancel={() => setRenaming(null)} onConfirm={(label) => rename(renaming, label)} t={t} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </Page>
   );
 }
 
-function ResetModal({ onCancel, onConfirm, t }) {
-  const [label, setLabel] = useState('');
+// Asks for a day's name: when resetting today, or to rename a saved day.
+function DayModal({ title, body, action, initial = '', danger = false, onCancel, onConfirm, t }) {
+  const [label, setLabel] = useState(initial);
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
@@ -134,15 +136,15 @@ function ResetModal({ onCancel, onConfirm, t }) {
   };
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(17,19,24,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40, padding: 16 }} onClick={onCancel}>
-      <form role="dialog" aria-modal="true" className="card stack" style={{ inlineSize: '100%', maxInlineSize: 440, borderBlockStart: '4px solid var(--red)' }} onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h2 className="h" style={{ margin: 0, fontSize: 22 }}>{t('board.resetTitle')}</h2>
-        <div className="small muted">{t('board.resetBody')}</div>
+      <form role="dialog" aria-modal="true" className="card stack" style={{ inlineSize: '100%', maxInlineSize: 440, borderBlockStart: `4px solid var(${danger ? '--red' : '--ink'})` }} onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        <h2 className="h" style={{ margin: 0, fontSize: 22 }}>{title}</h2>
+        {body && <div className="small muted">{body}</div>}
         <label className="lbl">{t('board.resetLabel')}
           <input className="in" value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} autoFocus />
         </label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn-ghost" onClick={onCancel}>{t('app.cancel')}</button>
-          <button className="btn-red" disabled={busy}>{t('board.resetConfirm')}</button>
+          <button className={danger ? 'btn-red' : 'btn'} disabled={busy}>{action}</button>
         </div>
       </form>
     </div>

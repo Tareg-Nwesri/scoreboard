@@ -1,0 +1,101 @@
+{
+  "name": "scoreboard-desktop",
+  "productName": "Scoreboard",
+  "description": "Live scoreboard for robot fights and other head-to-head events",
+  "private": true,
+  "license": "MIT",
+  "author": "TN",
+  "homepage": "https://github.com/Tareg-Nwesri/scoreboard",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "web": "npm --prefix .. run build",
+    "pack": "npm run web && electron-builder --dir",
+    "dist": "npm run web && electron-builder --publish never",
+    "test": "node --test test/deps.test.js test/ports.test.js",
+    "smoke": "node test/smoke.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^17.0.0",
+    "express": "^5.1.0",
+    "express-session": "^1.18.0",
+    "knex": "^3.1.0",
+    "multer": "^2.0.0",
+    "mysql2": "^3.26.6",
+    "pg": "^8.13.0",
+    "sharp": "^0.35.6",
+    "socket.io": "^4.8.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.63.0"
+  },
+  "build": {
+    "appId": "io.github.tareg-nwesri.scoreboard",
+    "productName": "Scoreboard",
+    "npmRebuild": false,
+    "electronLanguages": [
+      "ar",
+      "en-US"
+    ],
+    "files": [
+      "src/**",
+      {
+        "from": "../server/src",
+        "to": "server/src"
+      },
+      {
+        "from": "../web/dist",
+        "to": "web"
+      },
+      "!node_modules/better-sqlite3/{deps,src}",
+      "!node_modules/better-sqlite3/prebuilds/{darwin,linuxmusl}*"
+    ],
+    "extraResources": [
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**",
+      "node_modules/sharp/**",
+      "node_modules/@img/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "files": [
+        "!node_modules/better-sqlite3/prebuilds/linux*"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": "always",
+      "artifactName": "Scoreboard-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "category": "Utility"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tareg-Nwesri/scoreboard.git"
+  }
+}

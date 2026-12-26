@@ -1,0 +1,85 @@
+# Builds the Windows installer, installs it on a clean Windows machine and tries it like a new user.
+# On main, a version in desktop/package.json that has no release yet is then published on the Releases page.
+name: Desktop app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: [desktop/**, server/**, web/**, package-lock.json, .github/workflows/desktop.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: npm test
+        working-directory: desktop
+      - run: npm run dist
+        working-directory: desktop
+      - name: Install it and try it
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $setup = Get-Item dist/Scoreboard-Setup-*.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\scoreboard-desktop\Scoreboard.exe"
+          if (-not (Test-Path $app)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw 'Scoreboard.exe was not installed' }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Scoreboard.lnk")) { throw 'No desktop icon' }
+          node test/smoke.js $app dist/smoke
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: desktop/dist/smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: desktop/dist/Scoreboard-Setup-*.exe
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - name: Publish, unless this version is already out
+        run: |
+          tag="v$(node -p "require('./desktop/package.json').version")"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out"; exit 0; fi
+          cp Scoreboard-Setup-*.exe Scoreboard-Setup.exe
+          {
+            echo "**Windows 10 or 11:** download \`Scoreboard-Setup.exe\` below and open it. The scoreboard installs, opens and signs you in."
+            echo
+            echo "Windows may say it doesn't know the publisher, because the file isn't signed: choose **More info**, then **Run anyway**."
+            echo "Windows may also ask about the network: allow **private networks**, so that referees' phones can connect."
+            echo
+            echo "SHA-256: \`$(sha256sum Scoreboard-Setup.exe | cut -d' ' -f1)\`"
+          } > notes.md
+          gh release create "$tag" Scoreboard-Setup.exe --target "$GITHUB_SHA" --title "Scoreboard ${tag#v}" --notes-file notes.md --generate-notes
