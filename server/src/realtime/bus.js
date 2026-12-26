@@ -2,7 +2,6 @@
 import { quickAdds } from '../db/dialect.js';
 import { getKnex } from '../db/knex.js';
 import { requestMirror } from '../services/mirror.js';
-import { mirrorEmit, mirrorEventChanged } from '../services/publicMirror.js';
 import { eventView, loadMatchState, toPublicState } from '../services/matchState.js';
 
 let io = null;
@@ -32,8 +31,6 @@ export async function sendEventState(eventId) {
   if (!io) return;
   const payload = await eventStatePayload(eventId);
   io.to(`event:${eventId}:staff`).to(`event:${eventId}:public`).emit('event:state', payload);
-  mirrorEmit(`event:${eventId}:public`, 'event:state', payload);
-  mirrorEventChanged(eventId, { live: true, board: true }).catch(() => {});
 }
 
 // Only called after the transaction has committed.
@@ -46,14 +43,7 @@ export async function broadcastMatch(state, { screenChanged = false } = {}) {
   }
   if (state.status === 'finished') await sendLeaderboardChanged(state.eventId);
   if (e.on_screen_match_id === state.id || screenChanged) {
-    const pub = toPublicState(state);
-    io.to(`event:${state.eventId}:public`).emit('match:state', pub);
-    mirrorEmit(`event:${state.eventId}:public`, 'match:state', pub);
-  }
-  if (screenChanged || state.status === 'finished') {
-    // Viewers on the mirror reload the snapshot on screen:changed, so send it after the snapshot.
-    mirrorEventChanged(state.eventId).catch(() => {});
-    if (screenChanged) setTimeout(() => mirrorEmit(`event:${state.eventId}:public`, 'screen:changed', { matchId: e.on_screen_match_id }), 1500);
+    io.to(`event:${state.eventId}:public`).emit('match:state', toPublicState(state));
   }
 }
 
@@ -72,8 +62,6 @@ export async function sendLeaderboardChanged(eventId) {
   requestMirror();
   if (!io) return;
   io.to(`event:${eventId}:staff`).to(`event:${eventId}:public`).emit('leaderboard:changed', { eventId });
-  mirrorEventChanged(eventId, { live: false, board: true }).catch(() => {});
-  setTimeout(() => mirrorEmit(`event:${eventId}:public`, 'leaderboard:changed', { eventId }), 1500);
 }
 
 // The on-air event changed: pages opened with the "current" link reload to follow it.

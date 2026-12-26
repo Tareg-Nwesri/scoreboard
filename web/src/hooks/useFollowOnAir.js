@@ -5,7 +5,7 @@ import { createSocket } from '../lib/socket.js';
 // picks another one, reload so every list, room and timer starts fresh on the new event.
 export function useFollowOnAir(slug) {
   useEffect(() => {
-    if (slug !== 'current' || import.meta.env.VITE_MIRROR === '1') return undefined;
+    if (slug !== 'current') return undefined;
     const socket = createSocket({});
     socket.on('onair:changed', () => window.location.reload());
     return () => socket.close();

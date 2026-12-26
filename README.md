@@ -37,7 +37,7 @@ the same Wi-Fi. More about the app: [section 2](#a-windows-app).
 10. [Back up and restore](#10-back-up-and-restore)
 11. [Troubleshooting](#11-troubleshooting)
 12. [Settings reference](#12-settings-reference)
-13. [Advanced: server, backup copy, Cloudflare](#13-advanced)
+13. [Advanced: server, backup copy](#13-advanced)
 14. [Development](#14-development)
 
 ## 1. Try it in five minutes
@@ -84,7 +84,7 @@ Your data is in `server/data`. To start again from nothing, stop the server and 
 | Back up | **File → Back up now** |
 | Update | Close the app, then download and open the new version. Your data stays, and is backed up first |
 | Move data from another setup | Close the app. Put `scoreboard.db` and the `uploads` folder in `%APPDATA%\Scoreboard\data` |
-| Use the [settings](#12-settings-reference) for a backup copy or the Cloudflare mirror | Put them in `%APPDATA%\Scoreboard\scoreboard.env` and restart |
+| Use the [settings](#12-settings-reference) for a backup copy | Put them in `%APPDATA%\Scoreboard\scoreboard.env` and restart |
 
 The app uses port 3000. If another program has it the first time you open the app, it takes the next free one and
 keeps it. The OBS links in **Settings** always have the right number. Uninstalling the app doesn't delete your data.
@@ -433,7 +433,6 @@ Docker only uses the ones listed in `.env.docker.example`.
 | `UPLOAD_DIR` | `server/data/uploads` | Logos |
 | `WEB_DIST` | `web/dist` | Built web pages |
 | `BACKUP_DB_CLIENT`, `BACKUP_DB_URL`, `BACKUP_EVERY_MIN` | off | [Copy to a second database](#backup-copy-to-mariadb-or-mysql) |
-| `MIRROR_URL`, `MIRROR_SECRET` | off | [Cloudflare mirror](#public-mirror-on-cloudflare) |
 
 ## 13. Advanced
 
@@ -487,37 +486,6 @@ Tables are created by themselves as `sb_teams`, `sb_matches`, `sb_score_cells`, 
 transaction, and `sb_backup_runs` logs every copy. Password hashes and link secrets are not copied.
 Logos are files: keep them with the regular file backup.
 
-### Public mirror on Cloudflare
-
-Viewers (public page, OBS overlays, leaderboard) can be served from Cloudflare so a crowd of phones
-never touches the event server. This server stays the only source of truth: admin, referees,
-the database and the locking all stay here. It pushes what public screens may see to a Worker +
-Durable Object (`worker/`), which keeps the latest snapshot, logos, and fans live updates out over
-WebSockets (hibernation API, free plan). The mirror is read-only: it has no admin pages and no
-login, and only accepts pushes signed with `PUSH_SECRET`. If it is down, scoring is not affected.
-
-First change `routes` in `worker/wrangler.jsonc`: it holds the maintainer's domain. Put your own there, or
-replace that line with `"workers_dev": true` to be served on `*.workers.dev` and skip step 1. The examples use `score.example.org`.
-
-One-time setup (Cloudflare dashboard; deploys run through Cloudflare Workers Builds):
-1. Cloudflare → `example.org` → DNS → Add record: type `AAAA`, name `score`, IPv6 `100::`,
-   Proxy status **Proxied** (orange cloud).
-2. Workers & Pages → `scoreboard` → Settings → Build (the Git link to this repo):
-   *Root directory* `worker`, *Build command* `npm run build`, *Deploy command* `npx wrangler deploy`,
-   production branch `main`. (The build installs the repo, builds the viewer pages into
-   `worker/public`, then deploys the Worker, its Durable Object and the `score.example.org/*` route.)
-3. Make a push secret: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
-   Workers & Pages → `scoreboard` → Settings → Variables and Secrets → Add → type **Secret**,
-   name `PUSH_SECRET`, value = that secret. It stays across deploys.
-4. Merge to `main`; Workers Builds deploys it (the "Workers Builds: scoreboard" check turns green).
-5. On the event server, in `.env`: `MIRROR_URL=https://score.example.org` and
-   `MIRROR_SECRET=<the same secret>`, then restart. The log says `Public mirror on`.
-
-Viewer links on the mirror: `https://score.example.org/live/<slug>`, `/overlay/<slug>`,
-`/overlay/<slug>/board`, `/board/<slug>`, `/embed/<slug>`. The draw wheel and finals bracket
-pages aren't on the mirror. Referee and admin links stay on the event server. Test locally: `cd worker && npm install && npm run build && npx wrangler dev`
-(put `PUSH_SECRET=...` in `worker/.dev.vars`, and point `MIRROR_URL` at http://127.0.0.1:8787).
-
 ## 14. Development
 
 ```bash
@@ -538,7 +506,6 @@ npm test -w web           # Arabic and English have the same texts
 | `web/` | React + Vite: all the pages |
 | `obs-bridge/` | Optional program that controls OBS |
 | `desktop/` | The Windows app: runs `server/` and shows `web/` in a window |
-| `worker/` | Optional Cloudflare mirror |
 | `deploy/` | Nginx, PM2 and backup scripts |
 
 **Windows app:** in `desktop/`, run `npm ci`, then `npm run pack` for a program you can start from

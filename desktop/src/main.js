@@ -59,7 +59,7 @@ async function start() {
     ADMIN_USERNAME: 'admin',
     ADMIN_PASSWORD: '',
     DESKTOP_TOKEN: token,
-    // Optional extras (backup copy, Cloudflare mirror) can go in this file.
+    // Optional extras (the backup copy) can go in this file.
     DOTENV_CONFIG_PATH: path.join(app.getPath('userData'), 'scoreboard.env'),
     DOTENV_CONFIG_QUIET: 'true',
   });

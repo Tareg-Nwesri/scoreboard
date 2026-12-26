@@ -14,4 +14,3 @@ obs-bridge
 desktop
 *.cmd
 docker-data
-worker

@@ -8,7 +8,6 @@ import { createApp } from './app.js';
 import { createRealtime } from './realtime/index.js';
 import { restoreTimers } from './services/timer.js';
 import { startMirror, stopMirror } from './services/mirror.js';
-import { startPublicMirror } from './services/publicMirror.js';
 
 export async function startScoreboard() {
   const knex = getKnex();
@@ -20,7 +19,6 @@ export async function startScoreboard() {
   const io = createRealtime(server, sessionMiddleware);
   const armed = await restoreTimers();
   startMirror();
-  startPublicMirror();
 
   await new Promise((resolve, reject) => {
     server.once('error', reject);
