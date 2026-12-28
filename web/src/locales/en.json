@@ -64,7 +64,8 @@
     "events": "Events",
     "logout": "Sign out",
     "draw": "Draw",
-    "finals": "Finals"
+    "finals": "Finals",
+    "graphics": "Graphics"
   },
   "login": {
     "title": "Admin sign in",
@@ -207,7 +208,11 @@
     "removeLogo": "Remove logo",
     "order": "Order",
     "empty": "No teams yet.",
-    "count": "{n} teams"
+    "count": "{n} teams",
+    "roster": "Team members, one per line (up to 12)",
+    "rosterExample": "Sara, Driver\nOmar, Builder",
+    "copyFrom": "Copy from another event",
+    "copied": "{n} teams copied"
   },
   "criteria": {
     "titleLong": "Scoring criteria and method",
@@ -340,7 +345,8 @@
     "spotPoints": "Show points on the \"team on screen\" card",
     "secEvent": "Event",
     "secDisplay": "Language and time",
-    "secAudience": "What the audience sees"
+    "secAudience": "What the audience sees",
+    "bugLogo": "Broadcaster logo (beside the lower bar)"
   },
   "referee": {
     "title": "Match {n} · Your card",
@@ -643,5 +649,36 @@
     "points": "Points",
     "wins": "Wins",
     "losses": "Losses"
+  },
+  "gfx": {
+    "title": "Stream graphics",
+    "lower": "Lower third",
+    "sponsor": "Sponsors",
+    "sponsors": "Sponsors",
+    "lineup": "Line-ups",
+    "stats": "By the numbers",
+    "feature": "Feature card",
+    "features": "Feature cards",
+    "show": "Show",
+    "hide": "Hide",
+    "needsMatch": "Needs a match on screen",
+    "addFirst": "Add one",
+    "switches": "On stream",
+    "links": "OBS links",
+    "all": "All in one",
+    "venue": "Venue screen",
+    "editRosters": "Edit team members",
+    "name": "Name",
+    "subtitle": "Second line",
+    "headline": "Headline",
+    "text": "Text",
+    "image": "Add picture",
+    "addSponsor": "Add logo",
+    "seconds": "Seconds each",
+    "played": "Fights",
+    "koWins": "KO wins",
+    "match": "Match {n}",
+    "next": "Next",
+    "fullScreen": "Full screen"
   }
 }

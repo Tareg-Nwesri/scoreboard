@@ -22,7 +22,7 @@ export default function Settings() {
   useEffect(() => {
     if (event) {
       setForm({
-        name: event.name, slug: event.slug, logoPath: event.logoPath, language: event.language, digits: event.digits,
+        name: event.name, slug: event.slug, logoPath: event.logoPath, bugLogoPath: event.bugLogoPath ?? null, language: event.language, digits: event.digits,
         minutes: event.timerDefaultMs / 60000, showLiveScores: event.showLiveScores, showViewerCount: event.showViewerCount,
         showBoardPoints: event.showBoardPoints !== false, showSpotPoints: event.showSpotPoints !== false,
         theme: { teamA: event.theme?.teamA ?? '#d7263d', teamB: event.theme?.teamB ?? '#1b6fe0', centre: event.theme?.centre ?? '#111318' },
@@ -71,7 +71,10 @@ export default function Settings() {
             <Field label={t('settings.name')}><input className="in" value={form.name} onChange={set('name')} required maxLength={120} /></Field>
             <Field label={t('settings.slug')}><input className="in" dir="ltr" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} pattern="[a-z0-9-]{2,40}" required /></Field>
           </div>
-          <Field label={t('settings.logo')}><LogoUpload value={form.logoPath} text="" onChange={(logoPath) => setForm({ ...form, logoPath })} /></Field>
+          <div className="set-grid">
+            <Field label={t('settings.logo')}><LogoUpload value={form.logoPath} text="" onChange={(logoPath) => setForm({ ...form, logoPath })} /></Field>
+            <Field label={t('settings.bugLogo')}><LogoUpload value={form.bugLogoPath} text="" onChange={(bugLogoPath) => setForm({ ...form, bugLogoPath })} /></Field>
+          </div>
 
           <h2>{t('settings.secDisplay')}</h2>
           <div className="set-grid set-grid-3">
@@ -162,7 +165,7 @@ function OnAir({ event, t }) {
 }
 
 // One OBS link: name, the address (cut to fit) and a copy button.
-function LinkRow({ label, url, t }) {
+export function LinkRow({ label, url, t }) {
   const [done, setDone] = useState(false);
   const copy = async () => {
     try {

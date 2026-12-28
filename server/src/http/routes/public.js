@@ -6,6 +6,7 @@ import { matchTotals, cardsOf } from '../../services/totals.js';
 import { leaderboard } from '../../services/leaderboard.js';
 import { drawView } from '../../services/draw.js';
 import { eventBySlug, onAirEvent } from '../../services/onAir.js';
+import { publicGraphics } from '../../services/graphics.js';
 import { bracketView, latestBracket } from '../../services/bracket.js';
 
 const router = Router();
@@ -34,7 +35,7 @@ export async function livePayload(slug) {
   }
   const ev = eventView(e);
   return {
-    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme, overlayLayout: ev.overlayLayout, fullView: ev.fullView, showViewerCount: ev.showViewerCount, spotlightTeamId: ev.spotlightTeamId },
+    event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, bugLogoUrl: ev.bugLogoUrl, language: ev.language, digits: ev.digits, theme: ev.theme, overlayLayout: ev.overlayLayout, fullView: ev.fullView, showViewerCount: ev.showViewerCount, spotlightTeamId: ev.spotlightTeamId },
     spotlight: e.spotlight_team_id ? (teams[e.spotlight_team_id] ?? null) : null,
     onScreen,
     upcoming,
@@ -56,6 +57,12 @@ router.get('/live/:slug/draw', async (req, res) => {
   const ev = eventView(e);
   res.set('Cache-Control', 'no-store');
   res.json({ event: { id: ev.id, name: ev.name, slug: ev.slug, logoUrl: ev.logoUrl, language: ev.language, digits: ev.digits, theme: ev.theme }, draw: await drawView(e.id) });
+});
+
+// Stream graphics that are showing now (lower third, sponsors, line-ups, numbers, feature card).
+router.get('/live/:slug/graphics', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await publicGraphics(await eventBySlug(getKnex(), req.params.slug)));
 });
 
 // Finals bracket for OBS and the public page.

@@ -17,7 +17,9 @@ import * as draw from '../../services/draw.js';
 import { sendDraw, sendOnAirChanged } from '../../realtime/bus.js';
 import { chosenOnAirId, onAirEvent, setOnAir } from '../../services/onAir.js';
 import * as bracket from '../../services/bracket.js';
-import { sendBracket } from '../../realtime/bus.js';
+import { sendBracket, sendGraphics } from '../../realtime/bus.js';
+import * as graphics from '../../services/graphics.js';
+import { copyTeams } from '../../services/teamImport.js';
 
 const router = Router();
 const admin = requireRole('admin');
@@ -44,7 +46,7 @@ async function getEvent(id) {
   return e;
 }
 
-const teamView = (t) => ({ id: t.id, eventId: t.event_id, name: t.name, shortName: t.short_name, color: t.color, logoPath: t.logo_path, logoUrl: t.logo_path ? `/uploads/${t.logo_path}` : null, sortOrder: t.sort_order });
+const teamView = (t) => ({ id: t.id, eventId: t.event_id, name: t.name, shortName: t.short_name, color: t.color, logoPath: t.logo_path, logoUrl: t.logo_path ? `/uploads/${t.logo_path}` : null, sortOrder: t.sort_order, roster: t.roster ?? '' });
 const criterionView = (c) => ({ id: c.id, name: c.name, minPoints: c.min_points, maxPoints: c.max_points, sortOrder: c.sort_order, quickAdds: quickAdds(c) });
 const staffView = (s, online = false) => ({ id: s.id, name: s.name, role: s.role, isHead: bool(s.is_head), canRun: bool(s.can_run), isActive: bool(s.is_active), locale: s.locale, lastSeenAt: s.last_seen_at, online });
 const matchRow = (m) => ({ id: m.id, orderNo: m.order_no, roundLabel: m.round_label, teamAId: m.team_a_id, teamBId: m.team_b_id, status: m.status, scorerMode: m.scorer_mode, combineMethod: m.combine_method, timerLengthMs: m.timer_length_ms, headRefereeId: m.head_referee_id, winnerTeamId: m.winner_team_id, winMethod: m.win_method, version: m.version });
@@ -54,7 +56,7 @@ function eventColumns(b) {
   const map = {
     name: 'name', slug: 'slug', language: 'language', digits: 'digits', pointsMode: 'points_mode',
     scorerMode: 'scorer_mode', combineMethod: 'combine_method', showLiveScores: 'show_live_scores',
-    showViewerCount: 'show_viewer_count', showBoardPoints: 'show_board_points', showSpotPoints: 'show_spot_points', timerDefaultMs: 'timer_default_ms', logoPath: 'logo_path',
+    showViewerCount: 'show_viewer_count', showBoardPoints: 'show_board_points', showSpotPoints: 'show_spot_points', timerDefaultMs: 'timer_default_ms', logoPath: 'logo_path', bugLogoPath: 'bug_logo_path',
     overlayLayout: 'overlay_layout', fullView: 'full_view',
   };
   const row = {};
@@ -158,6 +160,27 @@ router.put('/events/:id/full-view', staffOrAdmin, async (req, res) => {
   await k()('events').where({ id }).update({ full_view: fullView, updated_at: now() });
   await sendEventState(id);
   res.status(204).end();
+});
+
+// ---- stream graphics: the admin prepares them, the operator also switches them
+router.get('/events/:id/graphics', adminOrOperator, async (req, res) => {
+  res.json(await graphics.graphicsView(eventParam(req)));
+});
+
+router.put('/events/:id/graphics/show', adminOrOperator, async (req, res) => {
+  const id = eventParam(req);
+  const view = await graphics.showGraphic(id, S.GraphicsShow.parse(req.body));
+  sendGraphics(id);
+  res.json(view);
+});
+
+router.put('/events/:id/graphics/:kind', admin, async (req, res) => {
+  const id = eventParam(req);
+  const { kind } = req.params;
+  if (!Object.hasOwn(S.GraphicsContent, kind)) throw new AppError('NOT_FOUND');
+  const view = await graphics.saveContent(id, kind, S.GraphicsContent[kind].parse(req.body));
+  sendGraphics(id);
+  res.json(view);
 });
 
 router.post('/events/:id/archive', admin, async (req, res) => {
@@ -288,7 +311,7 @@ router.post('/events/:id/teams', admin, async (req, res) => {
   const b = S.TeamInput.parse(req.body);
   const t = now();
   try {
-    const [row] = await k()('teams').insert({ event_id: id, name: b.name, short_name: b.shortName, color: b.color, logo_path: b.logoPath ?? null, sort_order: b.sortOrder, created_at: t, updated_at: t }).returning('id');
+    const [row] = await k()('teams').insert({ event_id: id, name: b.name, short_name: b.shortName, color: b.color, logo_path: b.logoPath ?? null, roster: b.roster || null, sort_order: b.sortOrder, created_at: t, updated_at: t }).returning('id');
     await sendEventState(id);
     res.status(201).json(teamView(await k()('teams').where({ id: row.id ?? row }).first()));
   } catch (e) {
@@ -308,17 +331,27 @@ router.post('/events/:id/teams/import', admin, async (req, res) => {
   res.json({ dryRun: b.dryRun, summary: summarize(plan), rows: plan });
 });
 
+// Teams of another event, with their colours, logos and people. Names already here are left alone.
+router.post('/events/:id/teams/copy', admin, async (req, res) => {
+  const id = eventParam(req);
+  const { fromEventId } = S.TeamCopy.parse(req.body);
+  const added = await copyTeams(id, fromEventId);
+  await sendEventState(id);
+  res.json({ added });
+});
+
 router.put('/events/:id/teams/:teamId', admin, async (req, res) => {
   const id = eventParam(req);
   const b = S.TeamInput.parse(req.body);
   try {
-    const n = await k()('teams').where({ id: Number(req.params.teamId), event_id: id }).update({ name: b.name, short_name: b.shortName, color: b.color, logo_path: b.logoPath ?? null, sort_order: b.sortOrder, updated_at: now() });
+    const n = await k()('teams').where({ id: Number(req.params.teamId), event_id: id }).update({ name: b.name, short_name: b.shortName, color: b.color, logo_path: b.logoPath ?? null, sort_order: b.sortOrder, ...(b.roster !== undefined ? { roster: b.roster || null } : {}), updated_at: now() });
     if (!n) throw new AppError('NOT_FOUND');
   } catch (e) {
     if (isUnique(e)) throw new AppError('NAME_TAKEN');
     throw e;
   }
   await sendEventState(id);
+  sendGraphics(id); // the line-up may be showing this team
   // Matches showing this team must redraw with the new name/logo.
   const live = await k()('events').where({ id }).first();
   if (live.on_screen_match_id) await broadcastMatchById(live.on_screen_match_id);

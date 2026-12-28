@@ -78,6 +78,6 @@ export function usePublic(slug, client) {
 }
 
 function pickEvent(e) {
-  const { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount, spotlightTeamId } = e;
-  return { name, logoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount, spotlightTeamId };
+  const { name, logoUrl, bugLogoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount, spotlightTeamId } = e;
+  return { name, logoUrl, bugLogoUrl, language, digits, theme, overlayLayout, fullView, showViewerCount, spotlightTeamId };
 }

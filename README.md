@@ -8,7 +8,9 @@ Everything updates at once. The interface is in Arabic (right-to-left) and Engli
 
 - **Scoring:** one referee, a shared counter, or a separate card for each referee
 - **Running fights:** clock, KO calls, corrections, full history and undo
-- **Stream graphics:** full screen, lower bar, leaderboard, draw wheel and finals bracket
+- **Stream graphics:** full screen, lower bar, leaderboard, draw wheel, finals bracket, lower thirds, sponsors,
+  line-ups, numbers and feature cards, each its own OBS source
+- **In the hall:** a full-screen scoreboard for a TV, projector or LED wall
 - **Audience:** public live page, leaderboard page, and a board to embed in a website
 - **OBS automation (optional):** scene changes and highlight replays with the [OBS bridge](obs-bridge/README.md)
 
@@ -159,6 +161,7 @@ Enter a name and a **link name** (small letters, numbers and `-`, for example `r
 - Set the event logo, the language and digits for the stream, the default match length and the colours.
 - **Show points to viewers during the match:** turn it off to keep the score secret until the end.
 - Two more switches show or hide points on the audience leaderboard and on the "team on screen" card.
+- **Broadcaster logo** shows beside the lower bar in OBS.
 - Press **Put this event on air**. OBS links that contain `current` follow the on-air event, so you don't
   have to edit OBS for the next event.
 - Change your admin password here too.
@@ -166,6 +169,11 @@ Enter a name and a **link name** (small letters, numbers and `-`, for example `r
 ### Step 3: Teams
 
 Add each team's name, short name (up to 6 characters), colour and logo (PNG, JPEG or WebP, under 2 MB).
+
+Team members, one per line, show in the line-up graphic: `Sara, Driver`.
+
+To use the teams of an earlier event again, choose it under **Copy from another event**. Colours, logos and
+members come along; names that are already there are skipped.
 
 For many teams, press **Import CSV**. The file needs a `name` or `team` column. `slug` and `status` are optional:
 
@@ -207,7 +215,7 @@ it is shown only once. They open it and are signed in, with no password.
 | Referee | Score, and call a KO |
 | Head referee | The one who scores in *Single scorer* mode |
 | Referee with **Runs fights** | Also create fights, run the clock, and decide KOs and winners from their phone |
-| Stream operator | Run the clock, choose what OBS shows, and finish a match that isn't tied. Can't decide KOs or ties |
+| Stream operator | Run the clock, choose what OBS shows, switch the stream graphics, and finish a match that isn't tied. Can't decide KOs or ties |
 | Admin | Everything |
 
 Treat these links like passwords. If one is lost or shared, press **New link**: the old one stops at once.
@@ -271,6 +279,12 @@ The backgrounds are transparent. These links assume that OBS runs on the same co
 | Leaderboard | `http://localhost:3000/overlay/current/board` |
 | Draw wheel | `http://localhost:3000/overlay/current/draw` |
 | Finals bracket | `http://localhost:3000/overlay/current/bracket` |
+| Lower third | `http://localhost:3000/overlay/current/lower` |
+| Sponsors | `http://localhost:3000/overlay/current/sponsor` |
+| Line-ups | `http://localhost:3000/overlay/current/lineup` |
+| By the numbers | `http://localhost:3000/overlay/current/stats` |
+| Feature card | `http://localhost:3000/overlay/current/feature` |
+| The five above in one source | `http://localhost:3000/overlay/current/graphics` |
 
 ![Lower bar](docs/images/overlay-bar.jpg)
 
@@ -283,6 +297,23 @@ The backgrounds are transparent. These links assume that OBS runs on the same co
 - **Off:** hides the scoreboard. The match continues
 
 **Team on screen**, also on the Live page, shows one team's card in OBS over everything else.
+
+### Stream graphics
+
+![By the numbers](docs/images/graphics-stats.jpg)
+
+Prepare them under **Graphics** in the admin menu, then show and hide them there, on **Live** or in the OBS dock.
+
+| Graphic | What it shows |
+|---|---|
+| Lower third | A name and a second line, from your saved list |
+| Sponsors | Logos in the corner, taking turns |
+| Line-ups | The members of the two teams on screen (from **Teams**) |
+| By the numbers | Today's rank, points, fights, wins and KO wins of the two teams on screen |
+| Feature card | A headline with text and a picture, such as "Back in 10 minutes" |
+
+Line-ups, By the numbers and Feature card cover the whole picture, so only one shows at a time. Put their sources
+above the scoreboard in the OBS source list.
 
 Add these to the end of a link (the first with `?`, the next with `&`):
 
@@ -341,6 +372,14 @@ Replace `<event>` with your event's link name:
 
 The Live page in admin has a ready `<iframe>` to copy. **Settings → Download results (CSV)** gives you all the
 results for Excel.
+
+### Screen in the hall
+
+![Venue screen](docs/images/venue.jpg)
+
+Open `/venue/<event>` in a browser on the TV, projector or LED wall computer, move the mouse and press
+**Full screen**. It shows the match, then the winner, then the leaderboard and the next match. Sponsors appear at the
+bottom while they are switched on. The OBS switches don't change this screen.
 
 ## 9. Event-day checklist
 

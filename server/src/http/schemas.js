@@ -26,8 +26,12 @@ export const EventCreate = z.object({
   timerDefaultMs: z.number().int().min(10_000).max(3_600_000).default(180_000),
   theme: Theme.nullable().optional(),
   logoPath: z.string().max(200).nullable().optional(),
+  bugLogoPath: z.string().max(200).nullable().optional(),
 });
-export const EventUpdate = EventCreate.partial().extend({
+// An update changes only what was sent: .partial() alone would fill every missing field with its default
+// (saving the settings used to put the scoring method back to "single scorer").
+const noDefaults = (shape) => Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, v instanceof z.ZodDefault ? v.removeDefault() : v]));
+export const EventUpdate = z.object(noDefaults(EventCreate.shape)).partial().extend({
   overlayLayout: z.enum(['full', 'bar', 'hidden']).optional(),
   fullView: z.enum(['auto', 'match', 'leaderboard', 'off']).optional(),
 });
@@ -38,7 +42,9 @@ export const TeamInput = z.object({
   color,
   logoPath: z.string().max(200).nullable().optional(),
   sortOrder: z.number().int().default(0),
+  roster: z.string().max(1000).refine((s) => s.split('\n').filter((l) => l.trim()).length <= 12).nullable().optional(), // left out = keep
 });
+export const TeamCopy = z.object({ fromEventId: id });
 
 export const CriterionInput = z
   .object({
@@ -133,5 +139,20 @@ export const TeamImport = z.object({
 export const OnAir = z.object({ eventId: z.number().int().positive().nullable() });
 
 export const Bracket = z.object({ name: z.string().trim().max(80).nullable().optional(), teamIds: z.array(z.number().int().positive()).min(2).max(32), thirdPlace: z.boolean().default(false) });
+
+// Stream graphics (services/graphics.js)
+const itemId = z.string().regex(/^[\w-]{1,40}$/);
+const image = z.string().regex(/^[\w-]+\.(png|webp)$/).max(200);
+export const GraphicsContent = {
+  lower: z.object({ items: z.array(z.object({ id: itemId, title: z.string().trim().min(1).max(60), subtitle: z.string().trim().max(80).default('') })).max(60) }),
+  sponsor: z.object({
+    seconds: z.number().int().min(3).max(120),
+    items: z.array(z.object({ id: itemId, name: z.string().trim().max(60).default(''), imagePath: image })).max(40),
+  }),
+  feature: z.object({
+    items: z.array(z.object({ id: itemId, title: z.string().trim().min(1).max(80), text: z.string().trim().max(300).default(''), imagePath: image.nullable().default(null) })).max(30),
+  }),
+};
+export const GraphicsShow = z.object({ kind: z.enum(['lower', 'sponsor', 'lineup', 'stats', 'feature']), on: z.boolean(), itemId: itemId.optional() });
 
 export const Spotlight = z.object({ teamId: z.number().int().positive().nullable() });

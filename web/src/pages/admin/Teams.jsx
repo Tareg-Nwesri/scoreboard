@@ -9,10 +9,10 @@ import TeamImport from '../../components/TeamImport.jsx';
 import { useToast } from '../../hooks/useToast.js';
 
 const SWATCHES = ['#d7263d', '#1b6fe0', '#dd6b10', '#1f7a43', '#6f42c1', '#c2367a', '#4b5260', '#111318', '#0f8b8d'];
-const empty = { name: '', shortName: '', color: '#d7263d', logoPath: null, sortOrder: 0 };
+const empty = { name: '', shortName: '', color: '#d7263d', logoPath: null, sortOrder: 0, roster: '' };
 
 export default function Teams() {
-  const { event, reloadEvent } = useOutletContext();
+  const { event, events, reloadEvent } = useOutletContext();
   const { t, lang } = useI18n();
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
@@ -38,7 +38,7 @@ export default function Teams() {
   };
   const edit = (tm) => {
     setEditId(tm.id);
-    setForm({ name: tm.name, shortName: tm.shortName, color: tm.color, logoPath: tm.logoPath, sortOrder: tm.sortOrder });
+    setForm({ name: tm.name, shortName: tm.shortName, color: tm.color, logoPath: tm.logoPath, sortOrder: tm.sortOrder, roster: tm.roster ?? '' });
   };
   const remove = async (tm) => {
     if (!confirm(`${t('app.delete')}: ${tm.name}?`)) return;
@@ -60,6 +60,7 @@ export default function Teams() {
         <div className="row" style={{ gap: 8 }}>
           <input className="in search" type="search" placeholder={t('teams.search')} value={q} onChange={(e) => setQ(e.target.value)} />
           <button type="button" className="btn-ghost" onClick={() => setImporting(true)}>{t('import.button')}</button>
+          <CopyTeams event={event} events={events} onError={setErr} onDone={async (n) => { await reloadEvent(); showToast(t('teams.copied', { n })); }} t={t} />
         </div>
       </div>
       {event.teams.length === 0 && <div className="card muted">{t('teams.empty')}</div>}
@@ -98,6 +99,7 @@ export default function Teams() {
           <input type="color" aria-label={t('teams.color')} value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} style={{ inlineSize: 40, blockSize: 40, padding: 0, border: '1px solid var(--line-2)' }} />
         </div>
       </div>
+      <Field label={t('teams.roster')}><textarea className="in" rows={4} style={{ paddingBlock: 10 }} placeholder={t('teams.rosterExample')} value={form.roster} onChange={(e) => setForm({ ...form, roster: e.target.value })} maxLength={1000} /></Field>
       {editId && <Field label={t('teams.order')}><input className="in" type="number" style={{ maxInlineSize: 140 }} value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: e.target.value })} /></Field>}
       <div className="lbl">
         {t('teams.preview')}
@@ -120,5 +122,30 @@ export default function Teams() {
       {importing && <TeamImport eventId={event.id} onClose={() => setImporting(false)} onDone={async (m) => { setImporting(false); await reloadEvent(); showToast(m); }} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </Page>
+  );
+}
+
+// Teams saved in another event, brought in with their colours, logos and people.
+function CopyTeams({ event, events, onDone, onError, t }) {
+  const others = events.filter((e) => e.id !== event.id);
+  const [busy, setBusy] = useState(false);
+  if (!others.length) return null;
+  const copy = async (e) => {
+    const fromEventId = Number(e.target.value);
+    if (!fromEventId) return;
+    setBusy(true);
+    try {
+      await onDone((await post(`/events/${event.id}/teams/copy`, { fromEventId })).added);
+    } catch (ex) {
+      onError(ex);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <select className="in" style={{ inlineSize: 'auto', maxInlineSize: 220 }} aria-label={t('teams.copyFrom')} value="" disabled={busy} onChange={copy}>
+      <option value="">{t('teams.copyFrom')}</option>
+      {others.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+    </select>
   );
 }

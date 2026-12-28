@@ -112,6 +112,8 @@ export function eventView(e) {
     slug: e.slug,
     logoUrl: e.logo_path ? `/uploads/${e.logo_path}` : null,
     logoPath: e.logo_path,
+    bugLogoUrl: e.bug_logo_path ? `/uploads/${e.bug_logo_path}` : null,
+    bugLogoPath: e.bug_logo_path ?? null,
     language: e.language,
     digits: e.digits,
     pointsMode: e.points_mode,
