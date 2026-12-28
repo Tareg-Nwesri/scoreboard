@@ -39,7 +39,8 @@ export default function Scorebug({ match, event, onZero }) {
           {match.koPending ? <span style={{ color: 'var(--red)' }}>{t('public.koReview')}</span> : match.status === 'judging' ? <span style={{ color: 'var(--red)' }}>{t('public.refereeCheck')}</span> : <>{match.round && <><bdi>{match.round}</bdi> · </>}{matchNo}</>}
         </span>
       </div>
-      <div style={{ display: 'flex', blockSize: 60 }}>
+      <div style={{ display: 'flex', blockSize: 60, position: 'relative' }}>
+        {event?.bugLogoUrl && <Logo url={event.bugLogoUrl} size={60} style={{ position: 'absolute', insetInlineStart: -72, insetBlockStart: 0, background: 'transparent' }} />}
         {panel(match.teamA, true)}
         {score(match.teamA, th.a, false)}
         {score(match.teamB, th.b, true)}

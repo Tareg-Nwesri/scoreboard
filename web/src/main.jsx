@@ -26,6 +26,9 @@ const Operator = lazy(() => import('./pages/Operator.jsx'));
 const Referee = lazy(() => import('./pages/Referee.jsx'));
 const Public = lazy(() => import('./pages/Public.jsx'));
 const Overlay = lazy(() => import('./pages/Overlay.jsx'));
+const GraphicScreen = lazy(() => import('./pages/GraphicScreen.jsx'));
+const Venue = lazy(() => import('./pages/Venue.jsx'));
+const Graphics = lazy(() => import('./pages/admin/Graphics.jsx'));
 const Board = lazy(() => import('./pages/Board.jsx'));
 const AdminBoard = lazy(() => import('./pages/admin/Board.jsx'));
 const Draw = lazy(() => import('./pages/admin/Draw.jsx'));
@@ -50,6 +53,7 @@ function App() {
             <Route path="board" element={<AdminBoard />} />
             <Route path="draw" element={<Draw />} />
             <Route path="finals" element={<Finals />} />
+            <Route path="graphics" element={<Graphics />} />
             <Route path="settings" element={<Settings />} />
             <Route path="events" element={<Events />} />
           </Route>
@@ -66,6 +70,8 @@ function App() {
           <Route path="/overlay/:slug/draw" element={<DrawScreen obs />} />
           <Route path="/draw/:slug" element={<DrawScreen />} />
           <Route path="/overlay/:slug/bracket" element={<BracketScreen obs />} />
+          <Route path="/overlay/:slug/:kind" element={<GraphicScreen />} />
+          <Route path="/venue/:slug" element={<Venue />} />
           <Route path="/bracket/:slug" element={<BracketScreen />} />
           <Route path="/board/:slug" element={<Board />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />

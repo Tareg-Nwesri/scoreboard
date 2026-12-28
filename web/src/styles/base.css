@@ -60,13 +60,13 @@ table.tbl { border-collapse: collapse; inline-size: 100%; font-size: 15px; }
 input[type=checkbox], input[type=radio] { accent-color: var(--ink); }
 
 /* Admin frame: top bar on desktop, compact bar + side drawer on phones (<= 760px). */
-.adm-top { background: var(--ink); color: #fff; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; min-block-size: 56px; }
+.adm-top { background: var(--ink); color: #fff; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; min-block-size: 56px; }
 .adm-brand { font-size: 19px; }
 .adm-nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; }
-.adm-link { color: var(--muted-2); text-decoration: none; padding: 16px 10px; display: block; font-weight: 400; border-block-end: 3px solid transparent; }
+.adm-link { color: var(--muted-2); text-decoration: none; padding: 16px 8px; display: block; font-weight: 400; border-block-end: 3px solid transparent; }
 .adm-link.active { color: #fff; font-weight: 600; border-block-end-color: var(--red); }
-.adm-tools { display: flex; align-items: center; gap: 20px; }
-.adm-tool { background: transparent; color: var(--muted-2); border: 0; min-block-size: 34px; font-size: 14px; font-weight: 400; }
+.adm-tools { display: flex; align-items: center; gap: 8px; }
+.adm-tool { background: transparent; color: var(--muted-2); border: 0; min-block-size: 34px; font-size: 14px; font-weight: 400; padding-inline: 10px; }
 .adm-body { max-inline-size: 1240px; margin-inline: auto; padding: 20px; }
 .adm-current, .adm-dot, .adm-menu-btn { display: none; }
 .adm-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; flex: none; background: var(--red); }

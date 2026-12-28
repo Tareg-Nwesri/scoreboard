@@ -85,3 +85,24 @@ export async function applyImport(eventId, rows, opts = {}) {
     return plan;
   });
 }
+
+// Copies the teams of another event. A team whose name (or import key) is already here is skipped.
+export async function copyTeams(eventId, fromEventId) {
+  return getKnex().transaction(async (trx) => {
+    const n = await trx('events').where({ id: eventId }).update({ updated_at: Date.now() }); // lock first
+    if (!n || !(await trx('events').where({ id: fromEventId }).first())) throw new AppError('NOT_FOUND');
+    const here = await trx('teams').where({ event_id: eventId });
+    const names = new Set(here.map((x) => x.name));
+    const keys = new Set(here.map((x) => x.import_key).filter(Boolean));
+    const from = await trx('teams').where({ event_id: fromEventId }).orderBy(['sort_order', 'id']);
+    const add = from.filter((x) => !names.has(x.name) && !(x.import_key && keys.has(x.import_key)));
+    const t = Date.now();
+    for (const [i, x] of add.entries()) {
+      await trx('teams').insert({
+        event_id: eventId, name: x.name, short_name: x.short_name, color: x.color, logo_path: x.logo_path, roster: x.roster,
+        import_key: x.import_key, sort_order: here.length + i, created_at: t, updated_at: t,
+      });
+    }
+    return add.length;
+  });
+}

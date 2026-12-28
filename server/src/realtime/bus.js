@@ -70,6 +70,12 @@ export function sendOnAirChanged(info) {
   io.emit('onair:changed', info);
 }
 
+// A stream graphic was switched on or off, or its content changed.
+export function sendGraphics(eventId) {
+  if (!io) return;
+  io.to(`event:${eventId}:staff`).to(`event:${eventId}:public`).emit('graphics:changed', { eventId });
+}
+
 // Finals bracket changed (a fight finished, was reopened, or the seeding was edited).
 export function sendBracket(eventId) {
   if (!io) return;

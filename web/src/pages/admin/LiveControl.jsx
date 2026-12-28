@@ -11,6 +11,8 @@ import { formatClock, formatNumber, formatTime } from '../../lib/format.js';
 import { themeOf } from '../../lib/theme.js';
 import Clock from '../../components/Clock.jsx';
 import Logo from '../../components/Logo.jsx';
+import GraphicsSwitches from '../../components/GraphicsSwitches.jsx';
+import { useGraphicsControl } from '../../hooks/useGraphics.js';
 
 export default function LiveControl(props) {
   const ctx = useOutletContext() ?? {};
@@ -288,6 +290,8 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           {state?.status === 'on_screen' && <button type="button" className="btn-ghost" style={{ inlineSize: '100%', marginBlockStart: 8 }} onClick={() => act('match:hide').then(() => reloadEvent?.())}>{t('live.hide')}</button>}
         </section>
 
+        {!isRunner && <GraphicsCard event={event} socket={socket} isAdmin={isAdmin} dock={dock} onError={showToast} />}
+
         {!dock && <section className="card">
           <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>{t('live.activity')}</h2>
           {log.map((e) => (
@@ -308,6 +312,7 @@ function Live({ event, socket, role, reloadEvent, dock }) {
           <CopyLink label={t('live.overlayAuto')} url={`${base}/overlay/${event.slug}`} />
           <CopyLink label={t('live.overlayFull')} url={`${base}/overlay/${event.slug}?layout=full`} />
           <CopyLink label={t('live.overlayBar')} url={`${base}/overlay/${event.slug}?layout=bar`} />
+          <CopyLink label={t('gfx.venue')} url={`${base}/venue/${event.slug}`} />
           <CopyLink label={t('live.publicPage')} url={`${base}/live/${event.slug}`} />
           <CopyLink label={t('live.embed')} url={`<iframe src="${base}/embed/${event.slug}" width="420" height="360" style="border:0"></iframe>`} />
           {isAdmin && <>
@@ -320,6 +325,18 @@ function Live({ event, socket, role, reloadEvent, dock }) {
       {modal && <CorrectModal state={state} cell={modal} onClose={() => setModal(null)} act={act} />}
       {toast && <div className="toast" role="alert">{toast}</div>}
     </div>
+  );
+}
+
+// Lower third, sponsors, line-ups, numbers and feature card, switched during the show.
+function GraphicsCard({ event, socket, isAdmin, dock, onError }) {
+  const { t } = useI18n();
+  const [graphics, setGraphics] = useGraphicsControl(event.id, socket);
+  return (
+    <section className="card stack">
+      <h2 style={{ margin: 0, fontSize: 16 }}>{t('gfx.title')}</h2>
+      <GraphicsSwitches event={event} graphics={graphics} onChange={setGraphics} onError={onError} canEdit={isAdmin && !dock} />
+    </section>
   );
 }
 
@@ -552,7 +569,7 @@ function CopyLink({ label, url, strong }) {
 // What OBS shows right now: the real overlay page in a small 16:9 frame, scaled down from
 // 1920 x 1080 over a dark background (OBS draws it over the camera picture). It is the same page
 // as the OBS browser source, so it moves and changes exactly as OBS does.
-function ObsPreview({ url, empty, label }) {
+export function ObsPreview({ url, empty, label }) {
   const box = useRef(null);
   const [scale, setScale] = useState(0);
   useEffect(() => {
